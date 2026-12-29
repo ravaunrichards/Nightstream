@@ -39,7 +39,7 @@ Deno.serve(async(req:Request)=>{
   return json({room})
  }
  if(!roomId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roomId))return json({error:'Valid Nightstream room ID required'},400)
- const {data:room,error:roomError}=await admin.from('nightstream_live_rooms').select('id,room_key,host_id,status').eq('id',roomId).maybeSingle()
+ const {data:room,error:roomError}=await admin.from('nightstream_live_rooms').select('id,room_key,host_id,status,audience').eq('id',roomId).maybeSingle()
  if(roomError||!room)return json({error:'Nightstream room not found'},404)
  const isHost=room.host_id===auth.user.id
  const {data:membership}=await admin.from('nightstream_live_participants').select('role,state').eq('room_id',room.id).eq('user_id',auth.user.id).maybeSingle()
@@ -65,6 +65,7 @@ Deno.serve(async(req:Request)=>{
  }
  if(body.action==='end'){
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can end this room'},403)
+  if(['initializing','live'].includes(room.status)&&!roomService)return json({error:'LiveKit is unavailable; refusing to mark an active room ended'},503)
   if(roomService){try{await roomService.deleteRoom(room.room_key)}catch(e){console.error('Nightstream LiveKit room termination failed',e);return json({error:'LiveKit room termination failed; database state was not changed'},503)}}
   const {error}=await admin.from('nightstream_live_rooms').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',room.id).in('status',['scheduled','initializing','live'])
   if(error)return json({error:'Room could not be closed'},503)
