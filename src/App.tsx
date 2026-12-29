@@ -24,7 +24,7 @@ export default function App() {
    const {data:verification,error:verificationError}=await supabase.functions.invoke('nightstream-age-assurance',{body:{action:'refresh-session',sessionId:providerSessionId}})
    if(verificationError||verification?.error)setError(verificationError?.message||String(verification?.error||'Age verification could not be confirmed.'))
    else setNotice(verification?.allowed?'Your 18+ verification is complete.':'Your age verification is still processing or requires review.')
-   window.history.replaceState({},'',window.location.pathname)
+   if(verification?.status==='verified'||verification?.status==='rejected'||verification?.status==='expired')window.history.replaceState({},'',window.location.pathname)
   }
   const {data:result,error:invokeError}=await supabase.functions.invoke('nightstream-access')
   setAccess(invokeError||!result?{allowed:false,administrator:false,reason:'Access verification is unavailable. Access remains locked.',sections:[]}:result as Access)
