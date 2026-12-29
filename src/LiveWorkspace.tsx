@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, X } from 'lucide-react'
+import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, X, Users } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 
 type LiveRoom = { id:string; title:string; host_id:string; audience:string; started_at:string|null; room_key?:string; status?:string }
 type ChatMessage = { id:string; room_id:string; sender_id:string; body:string; created_at:string }
+type GuestRequest = { user_id:string; role:string; state:string; can_publish:boolean }
 
 export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:boolean}) {
  const [rooms,setRooms]=useState<LiveRoom[]>([])
@@ -13,6 +14,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  const [activeRoom,setActiveRoom]=useState<LiveRoom|null>(null)
  const [mediaRoom,setMediaRoom]=useState<Room|null>(null)
  const [isHost,setIsHost]=useState(false)
+ const [canPublish,setCanPublish]=useState(false)
  const [title,setTitle]=useState('')
  const [hostConsent,setHostConsent]=useState(false)
  const [messages,setMessages]=useState<ChatMessage[]>([])
@@ -22,6 +24,8 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  const [micOn,setMicOn]=useState(true)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [joinRequests,setJoinRequests]=useState<GuestRequest[]>([])
+ const [guestInvites,setGuestInvites]=useState<LiveRoom[]>([])
  const localVideo=useRef<HTMLVideoElement>(null)
  const remoteVideo=useRef<HTMLVideoElement>(null)
  const audioContainer=useRef<HTMLDivElement>(null)
@@ -36,11 +40,27 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  },[])
  const loadRooms=useCallback(async()=>{
   if(!supabase)return
-  const {data,error}=await supabase.from('nightstream_live_rooms').select('id,title,host_id,audience,started_at').eq('status','live').order('started_at',{ascending:false}).limit(50)
+  const {data,error}=await supabase.from('nightstream_live_rooms').select('id,title,host_id,audience,started_at,status').eq('status','live').order('started_at',{ascending:false}).limit(50)
   if(error){setError(error.message);return}
   setRooms((data??[]) as LiveRoom[])
  },[])
- useEffect(()=>{void loadRooms()},[loadRooms])
+ const loadGuestInvites=useCallback(async()=>{
+  if(!supabase)return
+  const {data,error}=await supabase.from('nightstream_live_participants').select('room_id').eq('user_id',userId).eq('role','guest').eq('state','approved')
+  if(error){setError(error.message);return}
+  const ids=(data??[]).map((item:any)=>item.room_id)
+  if(!ids.length){setGuestInvites([]);return}
+  const {data:liveRooms,error:roomError}=await supabase.from('nightstream_live_rooms').select('id,title,host_id,audience,started_at,status').in('id',ids).eq('status','live')
+  if(roomError){setError(roomError.message);return}
+  setGuestInvites((liveRooms??[]) as LiveRoom[])
+ },[userId])
+ const loadJoinRequests=useCallback(async(roomId:string)=>{
+  if(!supabase)return
+  const {data,error}=await supabase.from('nightstream_live_participants').select('user_id,role,state,can_publish').eq('room_id',roomId).eq('state','requested').order('created_at',{ascending:true})
+  if(error){setError(error.message);return}
+  setJoinRequests((data??[]) as GuestRequest[])
+ },[])
+ useEffect(()=>{void loadRooms();void loadGuestInvites()},[loadRooms,loadGuestInvites])
 
  useEffect(()=>{
   if(!activeRoom||!supabase)return
@@ -59,8 +79,11 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  },[activeRoom])
 
  useEffect(()=>{
-  chatEnd.current?.scrollIntoView({behavior:'smooth'})
- },[messages])
+  if(activeRoom&&isHost)void loadJoinRequests(activeRoom.id)
+  else setJoinRequests([])
+ },[activeRoom,isHost,loadJoinRequests])
+
+ useEffect(()=>{chatEnd.current?.scrollIntoView({behavior:'smooth'})},[messages])
 
  useEffect(()=>{
   if(!mediaRoom)return
@@ -93,33 +116,58 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   }catch(e){setError(e instanceof Error?e.message:'Unable to create room.')}
   finally{setBusy(false)}
  }
- async function connectToRoom(target:LiveRoom,host:boolean){
+ async function connectToRoom(target:LiveRoom,host:boolean,guest=false){
   setBusy(true);setError('');setNotice('')
   let live:Room|null=null
   try{
    if(host)await invoke('nightstream-room-control',{action:'start',roomId:target.id})
+   else if(guest)await invoke('nightstream-room-control',{action:'accept-guest-consent',roomId:target.id,consentAccepted:true})
    else await invoke('nightstream-room-control',{action:'join-public',roomId:target.id})
    const credentials=await invoke('nightstream-livekit-token',{roomId:target.id})
    if(!credentials?.url||!credentials?.token)throw new Error('Nightstream did not return a valid media session.')
    live=new Room({adaptiveStream:true,dynacast:true})
    await live.connect(String(credentials.url),String(credentials.token))
-   if(host){
+   const publisher=host||guest
+   if(publisher){
     const mediaResults=await Promise.allSettled([live.localParticipant.setCameraEnabled(true),live.localParticipant.setMicrophoneEnabled(true)])
     const cameraReady=mediaResults[0].status==='fulfilled',microphoneReady=mediaResults[1].status==='fulfilled'
-    if(!cameraReady&&!microphoneReady)throw new Error('Allow camera or microphone access before starting your broadcast.')
+    if(!cameraReady&&!microphoneReady)throw new Error('Allow camera or microphone access before entering the host/guest stage.')
     setCameraOn(cameraReady);setMicOn(microphoneReady)
-    await invoke('nightstream-room-control',{action:'mark-live',roomId:target.id})
+    if(host)await invoke('nightstream-room-control',{action:'mark-live',roomId:target.id})
+    else await invoke('nightstream-room-control',{action:'mark-connected',roomId:target.id})
    }else{
     await invoke('nightstream-room-control',{action:'mark-connected',roomId:target.id})
    }
-   setMediaRoom(live);setActiveRoom(target);setIsHost(host);setCameraOn(host);setMicOn(host)
-   setNotice(host?'You are live on Nightstream.':'You joined the Nightstream broadcast.')
+   setMediaRoom(live);setActiveRoom(target);setIsHost(host);setCanPublish(publisher);setCameraOn(publisher);setMicOn(publisher)
+   setNotice(host?'You are live on Nightstream.':guest?'You joined the approved Nightstream guest stage.':'You joined the Nightstream broadcast.')
    await loadRooms()
+   if(host)await loadJoinRequests(target.id)
   }catch(e){
    await live?.disconnect()
    if(host){try{await invoke('nightstream-room-control',{action:'end',roomId:target.id})}catch{/* keep the original failure visible */}}
    setError(e instanceof Error?e.message:'Unable to connect to this broadcast.')
   }finally{setBusy(false)}
+ }
+ async function requestGuestStage(target:LiveRoom){
+  setBusy(true);setError('');setNotice('')
+  try{
+   await invoke('nightstream-room-control',{action:'request-join',roomId:target.id})
+   setNotice('Guest-stage request sent. The host must approve you and you must confirm consent before publishing.')
+  }catch(e){setError(e instanceof Error?e.message:'Unable to request guest access.')}
+  finally{setBusy(false)}
+ }
+ async function approveGuest(participantId:string){
+  if(!activeRoom)return
+  setBusy(true);setError('')
+  try{
+   await invoke('nightstream-room-control',{action:'approve-guest',roomId:activeRoom.id,participantId,role:'guest',canPublish:true})
+   setNotice('Guest approved. They must accept the invitation and confirm consent before joining the stage.')
+   await loadJoinRequests(activeRoom.id)
+  }catch(e){setError(e instanceof Error?e.message:'Guest approval failed.')}
+  finally{setBusy(false)}
+ }
+ async function acceptGuestInvite(target:LiveRoom){
+  await connectToRoom(target,false,true)
  }
  async function leaveRoom(){
   if(!activeRoom)return
@@ -127,9 +175,9 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   try{
    if(isHost)await invoke('nightstream-room-control',{action:'end',roomId:activeRoom.id})
    else await invoke('nightstream-room-control',{action:'leave',roomId:activeRoom.id})
-   await mediaRoom?.disconnect();setMediaRoom(null);setActiveRoom(null);setMessages([]);setIsHost(false)
+   await mediaRoom?.disconnect();setMediaRoom(null);setActiveRoom(null);setMessages([]);setIsHost(false);setCanPublish(false);setJoinRequests([])
    if(isHost)setOwnRoom(null)
-   await loadRooms()
+   await loadRooms();await loadGuestInvites()
   }catch(e){setError(e instanceof Error?e.message:'Unable to close the room.')}
   finally{setBusy(false)}
  }
@@ -142,39 +190,41 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   if(error){setMessage(body);setError(error.message)}
  }
  async function toggleCamera(){
-  if(!mediaRoom||!isHost)return
+  if(!mediaRoom||!canPublish)return
   try{await mediaRoom.localParticipant.setCameraEnabled(!cameraOn);setCameraOn(!cameraOn)}catch(e){setError(e instanceof Error?e.message:'Camera control failed.')}
  }
  async function toggleMic(){
-  if(!mediaRoom||!isHost)return
+  if(!mediaRoom||!canPublish)return
   try{await mediaRoom.localParticipant.setMicrophoneEnabled(!micOn);setMicOn(!micOn)}catch(e){setError(e instanceof Error?e.message:'Microphone control failed.')}
  }
 
  return <section className="live-workspace">
-  <div className="live-heading"><div><p className="eyebrow">NIGHTSTREAM BROADCASTING</p><h2>Nightstream LIVE</h2><p className="muted">Independent rooms, separate from TIKORA LIVE. {isAdmin ? "Owner administrator access is active." : "Your 18+ access is verified."}</p></div><button className="secondary compact" onClick={()=>void loadRooms()} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
+  <div className="live-heading"><div><p className="eyebrow">NIGHTSTREAM BROADCASTING</p><h2>Nightstream LIVE</h2><p className="muted">Independent rooms, separate from TIKORA LIVE. {isAdmin ? "Owner administrator access is active." : "Your 18+ access is verified."}</p></div><button className="secondary compact" onClick={()=>{void loadRooms();void loadGuestInvites();if(activeRoom&&isHost)void loadJoinRequests(activeRoom.id)}} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
   {error&&<div className="live-alert error-alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
   {notice&&<div className="live-alert notice-alert">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+  {guestInvites.length>0&&!activeRoom&&<div className="panel guest-invites"><div className="panel-heading"><h3><Users size={18}/> Guest invitations</h3><span className="live-count">{guestInvites.length} pending</span></div>{guestInvites.map(invite=><div className="guest-request-row" key={invite.id}><div><b>{invite.title}</b><small>Host invited you to join the stage. Your camera and microphone remain off until you accept and grant permission.</small></div><button className="primary compact" disabled={busy} onClick={()=>void acceptGuestInvite(invite)}>Accept & join stage</button></div>)}</div>}
   {activeRoom?<div className="broadcast-layout">
    <div className="broadcast-stage">
-    <div className="stage-top"><span className="live-pill">{isHost?'YOU ARE LIVE':'LIVE NOW'}</span><b>{activeRoom.title}</b><span className="stage-viewer-label">{isHost?'Host studio':'Viewer'}</span></div>
+    <div className="stage-top"><span className="live-pill">{isHost?'YOU ARE LIVE':'LIVE NOW'}</span><b>{activeRoom.title}</b><span className="stage-viewer-label">{isHost?'Host studio':canPublish?'Approved guest stage':'Viewer'}</span></div>
     <div className="video-stage">
      <video ref={remoteVideo} autoPlay playsInline className="remote-video"/>
-     <video ref={localVideo} autoPlay muted playsInline className={isHost?'local-video':'hidden-video'}/>
-     {!isHost&&<div className="viewer-label">Watching Nightstream LIVE</div>}
+     <video ref={localVideo} autoPlay muted playsInline className={canPublish?'local-video':'hidden-video'}/>
+     {!canPublish&&<div className="viewer-label">Watching Nightstream LIVE</div>}
      <div ref={audioContainer} className="audio-container"/>
     </div>
     <div className="stage-controls">
-     {isHost&&<><button className={cameraOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleCamera()}><Video size={17}/>{cameraOn?'Camera on':'Camera off'}</button><button className={micOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleMic()}>{micOn?<Mic size={17}/>:<MicOff size={17} />}{micOn?'Mic on':'Mic off'}</button></>}
+     {canPublish&&<><button className={cameraOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleCamera()}><Video size={17}/>{cameraOn?'Camera on':'Camera off'}</button><button className={micOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleMic()}>{micOn?<Mic size={17}/>:<MicOff size={17} />}{micOn?'Mic on':'Mic off'}</button></>}
      <button className="end-button" disabled={busy} onClick={()=>void leaveRoom()}>{isHost?'End broadcast':'Leave broadcast'}</button>
     </div>
    </div>
    <div className="chat-panel"><div className="chat-title"><b>LIVE Chat</b><span>Room conversation</span></div><div className="chat-messages">{messages.map(item=><div className={item.sender_id===userId?'chat-message own-message':'chat-message'} key={item.id}><small>{item.sender_id===userId?'You':'Member'}</small><p>{item.body}</p></div>)}{messages.length===0&&<p className="muted chat-empty">The conversation starts here.</p>}<div ref={chatEnd}/></div><form className="chat-compose" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={2000} placeholder="Write a message…" aria-label="Write a chat message"/><button aria-label="Send message" disabled={!message.trim()}><Send size={17}/></button></form></div>
+   {isHost&&<div className="panel guest-requests"><div className="panel-heading"><h3><Users size={18}/> Guest requests</h3><button className="secondary compact" onClick={()=>void loadJoinRequests(activeRoom.id)} disabled={busy}>Refresh requests</button></div>{joinRequests.length===0?<p className="muted">No pending join requests.</p>:joinRequests.map(request=><div className="guest-request-row" key={request.user_id}><div><b>Member {request.user_id.slice(0,8)}</b><small>Requests a guest stage. Eligibility is checked by the server.</small></div><button className="primary compact" disabled={busy} onClick={()=>void approveGuest(request.user_id)}>Approve guest</button></div>)}</div>}
   </div>:<div className="live-columns">
    <div className="panel create-broadcast"><div className="panel-heading"><h3><Radio size={19}/> Start a broadcast</h3><ShieldCheck size={18}/></div><p className="muted">Create a Nightstream room with explicit host consent. Your room becomes public only after LiveKit confirms your connection.</p><label>Broadcast title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="What are you streaming?"/></label><label className="consent-line"><input type="checkbox" checked={hostConsent} onChange={e=>setHostConsent(e.target.checked)}/><span>I confirm that I am authorized to broadcast, will respect participant consent and rights, and will follow Nightstream safety rules.</span></label><button className="primary" onClick={()=>void createRoom()} disabled={busy||!hostConsent||!title.trim()}>{busy?'Preparing…':'Create broadcast room'}</button>
     {ownRoom&&<div className="pending-room"><div><b>{ownRoom.title}</b><small>Room ready · not public yet</small></div><button className="primary compact" disabled={busy} onClick={()=>void connectToRoom(ownRoom,true)}>Go LIVE</button></div>}
    </div>
-   <div className="panel live-directory"><div className="panel-heading"><h3>Live now</h3><span className="live-count">{rooms.length} rooms</span></div>{rooms.length===0?<p className="muted">No public Nightstream broadcasts are live right now.</p>:rooms.map(room=><div className="live-room-row" key={room.id}><div className="live-room-icon"><Radio size={18}/></div><div className="live-room-info"><b>{room.title}</b><small>{room.host_id===userId?'Your broadcast':'Nightstream creator'}</small></div>{room.host_id!==userId&&<button className="secondary compact" disabled={busy} onClick={()=>void connectToRoom(room,false)}>Join</button>}</div>)}</div>
+   <div className="panel live-directory"><div className="panel-heading"><h3>Live now</h3><span className="live-count">{rooms.length} rooms</span></div>{rooms.length===0?<p className="muted">No public Nightstream broadcasts are live right now.</p>:rooms.map(room=><div className="live-room-row" key={room.id}><div className="live-room-icon"><Radio size={18}/></div><div className="live-room-info"><b>{room.title}</b><small>{room.host_id===userId?'Your broadcast':'Nightstream creator'}</small></div>{room.host_id!==userId&&<><button className="secondary compact" disabled={busy} onClick={()=>void connectToRoom(room,false)}>Join</button><button className="secondary compact" disabled={busy} onClick={()=>void requestGuestStage(room)}>Request guest stage</button></>}</div>)}</div>
   </div>}
-  <p className="live-footnote">Broadcast and chat access is checked by Nightstream server policies. LiveKit credentials are never issued directly by the browser.</p>
+  <p className="live-footnote">Broadcast and chat access is checked by Nightstream server policies. LiveKit credentials are never issued directly by the browser. Guests must be individually approved and explicitly consent before publishing.</p>
  </section>
 }
