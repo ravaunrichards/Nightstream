@@ -25,3 +25,5 @@ The repository contains a runnable frontend shell, additive Nightstream schema, 
 
 ## Hosting
 A Render static-site Blueprint is provided in render.yaml. Auto-deploy is disabled until the owner confirms the intended Render workspace and the existing TIKORA Supabase public URL and anon key are configured. No second Supabase project is required.
+
+See [Age Assurance and Privacy](docs/AGE_ASSURANCE_AND_PRIVACY.md) for the provider-selection and legal release gate.
