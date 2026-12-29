@@ -1,7 +1,7 @@
 # Operations and release runbook
 
 ## Required server-side secrets
-Configure only in the Nightstream Supabase Edge Function environment: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, and NIGHTSTREAM_ALLOWED_ORIGIN. Never put service-role or LiveKit credentials in Vite variables, source control, browser storage, logs, or client bundles.
+The Nightstream Edge Functions are deployed from the existing TIKORA Supabase project and reuse its SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET configuration through TIKORA's shared LiveKit provider helper. Do not create a second set of credentials or a second Supabase project. Never put service-role or LiveKit credentials in Vite variables, source control, browser storage, logs, or client bundles.
 
 ## Owner administrator
 Nightstream reads the existing TIKORA public.tikora_admins record with role super_admin. Do not create a second admin allowlist or alter the TIKORA administrator record as part of Nightstream deployment. Verify the owner and a normal account through the Nightstream access function.
