@@ -18,7 +18,7 @@ The nightstream-livekit-token Edge Function authenticates the caller, checks adm
 Nightstream schema changes are maintained in the canonical TIKORA migration manifest (sequences 240 and 241) because the application reuses the existing TIKORA Supabase project. The standalone Nightstream repository disables direct database migration execution to prevent duplicate or out-of-order history.
 
 ## Data protection
-The migration enables RLS on all Nightstream application tables. Age-assurance and administrator grants are service-role write-only. Verification provider evidence and identity documents are not stored in public application tables. Private media uses object keys; production bucket and signed-delivery configuration must be completed before upload/playback is enabled.
+The canonical migration enables row-level security (RLS) on all Nightstream application tables. Age-assurance and administrator grants are service-role write-only. Verification provider evidence and identity documents are not stored in public application tables. Private media uses object keys; production bucket and signed-delivery configuration must be completed before upload/playback is enabled.
 
 ## External integration gates
 - Age-assurance provider and signed callback are not selected/configured; ordinary member access therefore remains locked.
