@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
  if(!body?.roomId||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.roomId))return json({error:'Valid Nightstream room ID required'},400)
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
  const [{data:owner,error:ownerError},{data:age,error:ageError}]=await Promise.all([
-  admin.from('nightstream_admins').select('user_id').eq('user_id',auth.user.id).maybeSingle(),
+  admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle(),
   admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
  ])
  if(ownerError||ageError)return json({error:'Participant eligibility could not be verified'},503)
