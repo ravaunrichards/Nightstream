@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Compass, Film, Radio, Users, Upload, Heart, UserRound, Save, MessageCircle } from 'lucide-react'
+import { Film, Radio, Users, Upload, Heart, UserRound, Save, MessageCircle } from 'lucide-react'
 import { supabase } from './lib/supabase'
 
 type Creator = { user_id:string; category:string|null; intro:string; handle:string; display_name:string; bio:string; followed:boolean }
@@ -63,7 +63,7 @@ export function DiscoverWorkspace({userId,onOpenLive}:{userId:string;onOpenLive:
  </section>
 }
 
-export function MediaWorkspace({userId,isAdmin}:{userId:string;isAdmin:boolean}) {
+export function MediaWorkspace({userId}:{userId:string}) {
  const [items,setItems]=useState<MediaItem[]>([])
  const [title,setTitle]=useState('')
  const [uploadAudience,setUploadAudience]=useState('private')
@@ -72,11 +72,12 @@ export function MediaWorkspace({userId,isAdmin}:{userId:string;isAdmin:boolean})
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  async function load() {
-  if(!supabase)return
-  const {data,error}=await supabase.from('nightstream_media').select('id,owner_id,object_key,title,media_type,audience,moderation_state').order('created_at',{ascending:false}).limit(100)
+  const client=supabase
+  if(!client)return
+  const {data,error}=await client.from('nightstream_media').select('id,owner_id,object_key,title,media_type,audience,moderation_state').order('created_at',{ascending:false}).limit(100)
   if(error){setError(error.message);return}
   const signed=await Promise.all((data??[]).map(async(item:any)=>{
-   const {data:urlData}=await supabase.storage.from('nightstream-media').createSignedUrl(item.object_key,600)
+   const {data:urlData}=await client.storage.from('nightstream-media').createSignedUrl(item.object_key,600)
    return {...item,url:urlData?.signedUrl??null}
   }))
   setItems(signed as MediaItem[])
