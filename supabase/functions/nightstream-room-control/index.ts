@@ -117,6 +117,7 @@ Deno.serve(async(req:Request)=>{
   return json({roomId:room.id,consentRecorded:true})
  }
  if(body.action==='leave'){
+  if(isHost)return json({error:'The host must end the broadcast rather than leave an active room'},409)
   const {error}=await admin.from('nightstream_live_participants').update({state:'left',left_at:new Date().toISOString()}).eq('room_id',room.id).eq('user_id',auth.user.id)
   if(error)return json({error:'Unable to leave room'},503)
   return json({roomId:room.id,status:'left'})
