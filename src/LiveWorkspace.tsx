@@ -178,7 +178,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
    if(isHost||isAdmin)await invoke('nightstream-room-control',{action:'end',roomId:activeRoom.id})
    else await invoke('nightstream-room-control',{action:'leave',roomId:activeRoom.id})
    await mediaRoom?.disconnect();setMediaRoom(null);setActiveRoom(null);setMessages([]);setIsHost(false);setCanPublish(false);setJoinRequests([])
-   if(isHost||isAdmin)setOwnRoom(null)
+   if(isHost)setOwnRoom(null)
    await loadRooms();await loadGuestInvites()
   }catch(e){setError(e instanceof Error?e.message:'Unable to close the room.')}
   finally{setBusy(false)}
