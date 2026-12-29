@@ -15,3 +15,21 @@ test('mobile navigation preserves horizontal whole-word labels',()=>{assert.matc
 test('room creation requires host consent and stores a host membership',()=>{assert.match(roomControl,/consentAccepted!==true/);assert.match(roomControl,/role:'host',state:'approved',can_publish:true/);assert.match(roomControl,/status:'scheduled'/)})
 test('room becomes discoverable only after server verifies host connection in LiveKit',()=>{assert.match(roomControl,/listParticipants\(room\.room_key\)/);assert.match(roomControl,/hostConnected/);assert.match(roomControl,/status:'live'/)})
 test('active room shutdown fails closed when LiveKit termination is unavailable',()=>{assert.match(roomControl,/LiveKit room termination failed; database state was not changed/);assert.match(roomControl,/refusing to mark an active room ended/)})
+
+const liveUi=await readFile(new URL('../src/LiveWorkspace.tsx',import.meta.url),'utf8')
+test('LIVE workspace connects room lifecycle, viewer access and chat to backend actions',()=>{
+ for(const action of ["action:'create'","action:'start'","action:'mark-live'","action:'join-public'","action:'mark-connected'","action:'end'","action:'leave'"])assert.ok(liveUi.includes(action),action)
+ assert.match(liveUi,/nightstream_chat_messages/)
+ assert.match(liveUi,/setCameraEnabled/)
+ assert.match(liveUi,/setMicrophoneEnabled/)
+})
+test('host consent is explicit before a broadcast room can be created',()=>{
+ assert.match(liveUi,/hostConsent/)
+ assert.match(liveUi,/Confirm the host consent/)
+ assert.match(liveUi,/consentAccepted:true/)
+})
+test('the age gate blocks non-admin users before platform navigation renders',()=>{
+ assert.match(app,/if\(!access\.allowed&&!access\.administrator\)/)
+ assert.match(app,/access\?\.administrator\?\[\.\.\.sections,adminSection\]/)
+ assert.match(app,/18\+ access verified/)
+})
