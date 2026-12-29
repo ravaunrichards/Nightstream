@@ -13,7 +13,7 @@ Last reviewed: 2026-12-29
 - Age-assurance provider and Jamaica privacy release checklist.
 
 ## Backend source in companion TIKORA repository
-- Canonical migrations: `240_Nightstream_Core.sql` and `241_Nightstream_Private_Media.sql`.
+- Canonical migrations: `245_Nightstream_Core.sql` and `246_Nightstream_Private_Media.sql`.
 - Nightstream-specific RLS, age eligibility helper functions, private media storage, room/chat/report/audit tables.
 - Nightstream access resolver, LiveKit token issuer and room-control Edge Functions.
 - Existing TIKORA shared LiveKit provider helper is reused.
