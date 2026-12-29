@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
  const {data:auth,error:authError}=await caller.auth.getUser()
  if(authError||!auth.user)return json({error:'Valid sign-in required'},401)
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
- const {data:owner,error:ownerError}=await admin.from('nightstream_admins').select('user_id').eq('user_id',auth.user.id).maybeSingle()
+ const {data:owner,error:ownerError}=await admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle()
  if(ownerError)return json({error:'Administrator access could not be verified'},503)
  if(owner){await admin.from('nightstream_audit_events').insert({actor_id:auth.user.id,event_type:'admin.access_check',target_type:'platform'});return json({allowed:true,administrator:true,reason:'Owner administrator access granted.',sections:['home','discover','videos','creators','live','chat','settings','admin']})}
  const {data:age,error:ageError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,verified_at,expires_at').eq('user_id',auth.user.id).maybeSingle()
