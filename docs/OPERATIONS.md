@@ -3,8 +3,8 @@
 ## Required server-side secrets
 Configure only in the Nightstream Supabase Edge Function environment: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, and NIGHTSTREAM_ALLOWED_ORIGIN. Never put service-role or LiveKit credentials in Vite variables, source control, browser storage, logs, or client bundles.
 
-## Initial owner provisioning
-1. Verify the existing owner account has the super_admin role in public.tikora_admins. Nightstream reads this server-side role and does not create or mutate a duplicate administrator record. Test the owner and ordinary-account access responses in a non-production environment.
+## Owner administrator
+Nightstream reads the existing TIKORA public.tikora_admins record with role super_admin. Do not create a second admin allowlist or alter the TIKORA administrator record as part of Nightstream deployment. Verify the owner and a normal account through the Nightstream access function.
 
 ## Age assurance
 Choose an age-assurance provider approved for the jurisdictions in which Nightstream will operate. Implement provider signature validation, replay protection, request correlation, webhook idempotency, expiry, revocation and jurisdiction decisions before creating verified rows. Never accept a browser DOB or self-attestation as provider proof. Until this integration is live, ordinary accounts remain locked.
