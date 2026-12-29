@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, X, Users } from 'lucide-react'
+import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, X, Users, Flag } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 
@@ -27,6 +27,9 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  const [joinRequests,setJoinRequests]=useState<GuestRequest[]>([])
  const [guestInvites,setGuestInvites]=useState<LiveRoom[]>([])
  const [guestConsentRoomId,setGuestConsentRoomId]=useState<string|null>(null)
+ const [showReport,setShowReport]=useState(false)
+ const [reportCategory,setReportCategory]=useState('safety')
+ const [reportDetails,setReportDetails]=useState('')
  const localVideo=useRef<HTMLVideoElement>(null)
  const remoteVideo=useRef<HTMLVideoElement>(null)
  const audioContainer=useRef<HTMLDivElement>(null)
@@ -183,6 +186,20 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   }catch(e){setError(e instanceof Error?e.message:'Unable to close the room.')}
   finally{setBusy(false)}
  }
+ async function submitReport(event:FormEvent){
+  event.preventDefault()
+  if(!activeRoom||!supabase)return
+  const details=reportDetails.trim()
+  if(details.length<10){setError('Please provide at least 10 characters so the moderation team can review the report.');return}
+  setBusy(true);setError('');setNotice('')
+  const {error}=await supabase.from('nightstream_reports').insert({
+   reporter_id:userId,target_user_id:activeRoom.host_id,room_id:activeRoom.id,
+   category:reportCategory,details,status:'open',
+  })
+  if(error)setError(error.message)
+  else{setNotice('Your report was sent to Nightstream moderation.');setShowReport(false);setReportDetails('')}
+  setBusy(false)
+ }
  async function sendMessage(e:FormEvent){
   e.preventDefault()
   const body=message.trim()
@@ -216,10 +233,11 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
     </div>
     <div className="stage-controls">
      {canPublish&&<><button className={cameraOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleCamera()}><Video size={17}/>{cameraOn?'Camera on':'Camera off'}</button><button className={micOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleMic()}>{micOn?<Mic size={17}/>:<MicOff size={17} />}{micOn?'Mic on':'Mic off'}</button></>}
-     <button className="end-button" disabled={busy} onClick={()=>void leaveRoom()}>{isHost||isAdmin?'End broadcast':'Leave broadcast'}</button>
+     {activeRoom.host_id!==userId&&<button className="control-button" onClick={()=>setShowReport(value=>!value)}><Flag size={16}/> Report broadcast</button>}<button className="end-button" disabled={busy} onClick={()=>void leaveRoom()}>{isHost||isAdmin?'End broadcast':'Leave broadcast'}</button>
     </div>
    </div>
    <div className="chat-panel"><div className="chat-title"><b>LIVE Chat</b><span>Room conversation</span></div><div className="chat-messages">{messages.map(item=><div className={item.sender_id===userId?'chat-message own-message':'chat-message'} key={item.id}><small>{item.sender_id===userId?'You':'Member'}</small><p>{item.body}</p></div>)}{messages.length===0&&<p className="muted chat-empty">The conversation starts here.</p>}<div ref={chatEnd}/></div><form className="chat-compose" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={2000} placeholder="Write a message…" aria-label="Write a chat message"/><button aria-label="Send message" disabled={!message.trim()}><Send size={17}/></button></form></div>
+   {showReport&&<form className="panel report-form" onSubmit={submitReport}><div className="panel-heading"><h3><Flag size={17}/> Report this broadcast</h3><button type="button" className="secondary compact" onClick={()=>setShowReport(false)}>Cancel</button></div><label>Report category<select value={reportCategory} onChange={event=>setReportCategory(event.target.value)}><option value="safety">Safety concern</option><option value="harassment">Harassment</option><option value="copyright">Copyright</option><option value="privacy">Privacy</option><option value="other">Other</option></select></label><label>Details<textarea value={reportDetails} onChange={event=>setReportDetails(event.target.value)} minLength={10} maxLength={3000} rows={4} required placeholder="Describe what happened so the moderation team can review it."/></label><button className="primary compact" disabled={busy||reportDetails.trim().length<10}>Submit report</button></form>}
    {(isHost||isAdmin)&&<div className="panel guest-requests"><div className="panel-heading"><h3><Users size={18}/> Guest requests</h3><button className="secondary compact" onClick={()=>void loadJoinRequests(activeRoom.id)} disabled={busy}>Refresh requests</button></div>{joinRequests.length===0?<p className="muted">No pending join requests.</p>:joinRequests.map(request=><div className="guest-request-row" key={request.user_id}><div><b>Member {request.user_id.slice(0,8)}</b><small>Requests a guest stage. Eligibility is checked by the server.</small></div><button className="primary compact" disabled={busy} onClick={()=>void approveGuest(request.user_id)}>Approve guest</button></div>)}</div>}
   </div>:<div className="live-columns">
    <div className="panel create-broadcast"><div className="panel-heading"><h3><Radio size={19}/> Start a broadcast</h3><ShieldCheck size={18}/></div><p className="muted">Create a Nightstream room with explicit host consent. Your room becomes public only after LiveKit confirms your connection.</p><label>Broadcast title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="What are you streaming?"/></label><label className="consent-line"><input type="checkbox" checked={hostConsent} onChange={e=>setHostConsent(e.target.checked)}/><span>I confirm that I am authorized to broadcast, will respect participant consent and rights, and will follow Nightstream safety rules.</span></label><button className="primary" onClick={()=>void createRoom()} disabled={busy||!hostConsent||!title.trim()}>{busy?'Preparing…':'Create broadcast room'}</button>
