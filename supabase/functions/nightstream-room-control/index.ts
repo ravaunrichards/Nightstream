@@ -17,7 +17,7 @@ Deno.serve(async(req:Request)=>{
  if(!body?.action)return json({error:'Action required'},400)
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}})
  const [{data:owner,error:ownerError},{data:age,error:ageError}]=await Promise.all([
-  admin.from('nightstream_admins').select('user_id').eq('user_id',auth.user.id).maybeSingle(),
+  admin.from('tikora_admins').select('user_id').eq('user_id',auth.user.id).eq('role','super_admin').maybeSingle(),
   admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',auth.user.id).maybeSingle()
  ])
  if(ownerError||ageError)return json({error:'Platform eligibility could not be verified'},503)
@@ -83,7 +83,7 @@ Deno.serve(async(req:Request)=>{
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can approve guests'},403)
   if(!body.participantId||!['guest','viewer'].includes(body.role??''))return json({error:'Participant and approved role are required'},400)
   const {data:guestAge,error:guestAgeError}=await admin.from('nightstream_age_assurance').select('status,jurisdiction_allowed,expires_at').eq('user_id',body.participantId).maybeSingle()
-  const {data:guestAdmin,error:guestAdminError}=await admin.from('nightstream_admins').select('user_id').eq('user_id',body.participantId).maybeSingle()
+  const {data:guestAdmin,error:guestAdminError}=await admin.from('tikora_admins').select('user_id').eq('user_id',body.participantId).eq('role','super_admin').maybeSingle()
   const guestEligible=Boolean(guestAdmin)||guestAge?.status==='verified'&&guestAge.jurisdiction_allowed===true&&Boolean(guestAge.expires_at)&&Date.parse(guestAge.expires_at!)>Date.now()
   if(guestAgeError||guestAdminError)return json({error:'Guest eligibility could not be verified'},503)
   if(!guestEligible)return json({error:'Guest must have current verified 18+ eligibility'},403)
