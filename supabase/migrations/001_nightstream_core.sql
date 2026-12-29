@@ -11,11 +11,11 @@ alter table public.nightstream_admins enable row level security;
 revoke all on public.nightstream_admins from anon, authenticated;
 grant all on public.nightstream_admins to service_role;
 
-create or replace function public.nightstream_is_admin(p_user_id uuid default auth.uid())
+create or replace function public.nightstream_is_admin()
 returns boolean language sql stable security definer set search_path = ''
-as $$ select p_user_id is not null and exists (select 1 from public.nightstream_admins a where a.user_id = p_user_id); $$;
-revoke all on function public.nightstream_is_admin(uuid) from public;
-grant execute on function public.nightstream_is_admin(uuid) to authenticated, service_role;
+as $$ select auth.uid() is not null and exists (select 1 from public.nightstream_admins a where a.user_id = auth.uid()); $$;
+revoke all on function public.nightstream_is_admin() from public;
+grant execute on function public.nightstream_is_admin() to authenticated, service_role;
 
 create table if not exists public.nightstream_age_assurance (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -33,17 +33,17 @@ alter table public.nightstream_age_assurance enable row level security;
 revoke all on public.nightstream_age_assurance from anon, authenticated;
 grant all on public.nightstream_age_assurance to service_role;
 
-create or replace function public.nightstream_has_access(p_user_id uuid default auth.uid())
+create or replace function public.nightstream_has_access()
 returns boolean language sql stable security definer set search_path = ''
 as $$
- select public.nightstream_is_admin(p_user_id) or exists (
-  select 1 from public.nightstream_age_assurance a where a.user_id = p_user_id
+ select public.nightstream_is_admin() or exists (
+  select 1 from public.nightstream_age_assurance a where a.user_id = auth.uid()
    and a.status = 'verified' and a.jurisdiction_allowed = true
    and a.verified_at <= now() and a.expires_at > now()
  );
 $$;
-revoke all on function public.nightstream_has_access(uuid) from public;
-grant execute on function public.nightstream_has_access(uuid) to authenticated, service_role;
+revoke all on function public.nightstream_has_access() from public;
+grant execute on function public.nightstream_has_access() to authenticated, service_role;
 
 create table if not exists public.nightstream_profiles (
  user_id uuid primary key references auth.users(id) on delete cascade,
@@ -180,7 +180,7 @@ create policy "nightstream chat read" on public.nightstream_chat_messages for se
 create policy "nightstream chat send" on public.nightstream_chat_messages for insert to authenticated
  with check (public.nightstream_has_access() and sender_id=auth.uid()
   and exists (select 1 from public.nightstream_live_rooms r where r.id=room_id and r.status='live' and r.comments_enabled)
-  and exists (select 1 from public.nightstream_live_participants p where p.room_id=room_id and p.user_id=auth.uid() and p.state='connected')
+  and exists (select 1 from public.nightstream_live_participants p where p.room_id=nightstream_chat_messages.room_id and p.user_id=auth.uid() and p.state='connected')
  );
 create policy "nightstream reports create own" on public.nightstream_reports for insert to authenticated
  with check (public.nightstream_has_access() and reporter_id=auth.uid());
