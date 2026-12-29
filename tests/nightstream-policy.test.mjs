@@ -15,3 +15,5 @@ test('backend source of truth is the TIKORA shared Supabase repository',()=>{ass
 test('locked member gate offers server-side Yoti age verification and refreshes signed results',()=>{assert.match(app,/nightstream-age-assurance/);assert.match(app,/action:'create-session'/);assert.match(app,/action:'refresh-session'/);assert.match(app,/Verify age securely/);assert.match(app,/access\.administrator/)})
 
 test('guest-stage workflow requests host approval and records explicit consent before publishing',()=>{assert.match(liveUi,/action:'request-join'/);assert.match(liveUi,/action:'approve-guest'/);assert.match(liveUi,/action:'accept-guest-consent'/);assert.match(liveUi,/Request guest stage/);assert.match(liveUi,/Approve guest/);assert.match(liveUi,/Accept & join stage/);assert.match(liveUi,/setCanPublish\(publisher\)/)})
+
+test('Render static hosting rewrites Yoti callback paths to the SPA entry point',async()=>{const render=await readFile(new URL('../render.yaml',import.meta.url),'utf8');assert.match(render,/source: \/\*/);assert.match(render,/destination: \/index\.html/)})
