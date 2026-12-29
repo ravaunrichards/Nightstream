@@ -21,11 +21,11 @@ The app reuses the existing TIKORA authentication session; it does not create a 
 See docs/ARCHITECTURE.md, docs/OPERATIONS.md, and docs/ACCEPTANCE.md. The database migrations and Edge Functions are maintained in the canonical TIKORA repository, using the shared Supabase Auth and LiveKit provider configuration. Do not apply the migration to the hosted TIKORA database until migration-history reconciliation and isolated-database tests are complete.
 
 ## Current verified implementation boundary
-The repository contains a runnable frontend shell, additive Nightstream schema, fail-closed access resolver, scoped LiveKit token issuer, CI checks, and operations documentation. It is not yet production-ready. Age-assurance provider integration, owner UUID provisioning, database migration deployment, LiveKit secret configuration, full creator/media/chat/LIVE workflows, moderation operations, and production hosting remain unverified. Payments remain disabled.
+The repository contains a runnable frontend shell, additive Nightstream schema, fail-closed access resolver, scoped LiveKit token issuer, CI checks, and operations documentation. It is not yet production-ready. Yoti age-assurance adapter and signed notification verification are implemented in source, but Yoti business onboarding/credentials and jurisdiction/legal approval are not configured. Database migration deployment, LiveKit secret configuration, complete moderation operations, and production hosting remain unverified. Payments remain disabled.
 
 ## Hosting
 A Render static-site Blueprint is provided in render.yaml. Auto-deploy is disabled until the owner confirms the intended Render workspace and the existing TIKORA Supabase public URL and anon key are configured. No second Supabase project is required.
 
-See [Age Assurance and Privacy](docs/AGE_ASSURANCE_AND_PRIVACY.md) for the provider-selection and legal release gate.
+See [Age Assurance and Privacy](docs/AGE_ASSURANCE_AND_PRIVACY.md) for Yoti integration setup and the legal release gate.
 
 See [Implementation Status](docs/IMPLEMENTATION_STATUS.md) for verified progress and remaining release gates.
