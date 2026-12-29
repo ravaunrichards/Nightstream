@@ -30,7 +30,7 @@ Last reviewed: 2026-12-29
 Companion integration PR: https://github.com/ravaunrichards/Tikora/pull/726
 
 ## Verification
-- Nightstream standalone frontend CI has passed for the prior guest-stage and access-gate commits; latest member/admin workspace changes are awaiting the next CI run.
+- Nightstream standalone frontend CI passes on the latest main commit, including member/admin workspaces, guest-stage consent, Yoti callback retry handling, Render SPA routing and static security headers.
 - TIKORA integration CI is running against the refreshed release candidate. Earlier runs found and repaired test assertions and a Yoti variable redeclaration; final CI must pass before merge.
 - Production Supabase currently has no Nightstream tables or Edge Functions deployed. Its migration history ends at 239.
 - No Nightstream Render service is currently created or deployed.
