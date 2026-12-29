@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.nightstream-livekit-token]
 verify_jwt = false
+
+[functions.nightstream-room-control]
+verify_jwt = false
