@@ -61,6 +61,7 @@ Deno.serve(async(req:Request)=>{
   if(!hostConnected)return json({error:'The authorized host must connect to LiveKit before the room becomes discoverable'},409)
   const {error}=await admin.from('nightstream_live_rooms').update({status:'live',started_at:new Date().toISOString()}).eq('id',room.id).eq('status','initializing')
   if(error)return json({error:'Room could not be published'},503)
+  await admin.from('nightstream_live_participants').update({state:'connected',joined_at:new Date().toISOString()}).eq('room_id',room.id).eq('user_id',room.host_id)
   await admin.from('nightstream_audit_events').insert({actor_id:auth.user.id,event_type:'live.room_started',target_type:'room',target_id:room.id})
   return json({roomId:room.id,status:'live'})
  }
@@ -72,6 +73,22 @@ Deno.serve(async(req:Request)=>{
   if(error)return json({error:'Room could not be closed'},503)
   await admin.from('nightstream_audit_events').insert({actor_id:auth.user.id,event_type:'live.room_ended',target_type:'room',target_id:room.id})
   return json({roomId:room.id,status:'ended'})
+ }
+ if(body.action==='join-public'){
+  if(room.status!=='live'||(room.audience!=='public'&&!isAdmin&&!isHost))return json({error:'This room is not open for your account'},403)
+  const {error}=await admin.from('nightstream_live_participants').upsert({room_id:room.id,user_id:auth.user.id,role:'viewer',state:'approved',can_publish:false},{onConflict:'room_id,user_id'})
+  if(error)return json({error:'Room membership could not be created'},503)
+  return json({roomId:room.id,status:'approved',role:'viewer'})
+ }
+ if(body.action==='mark-connected'){
+  if(!roomService||!membership||!['approved','connected'].includes(membership.state))return json({error:'Approved room membership and LiveKit are required'},403)
+  let connectedParticipants
+  try{connectedParticipants=await roomService.listParticipants(room.room_key)}catch(e){console.error('Nightstream participant presence lookup failed',e);return json({error:'LiveKit presence could not be verified'},503)}
+  const present=connectedParticipants.some(p=>{try{const m=JSON.parse(p.metadata||'{}');return m.product==='nightstream'&&m.userId===auth.user.id}catch{return false}})
+  if(!present)return json({error:'Your Nightstream LiveKit connection is not active'},409)
+  const {error}=await admin.from('nightstream_live_participants').update({state:'connected',joined_at:new Date().toISOString()}).eq('room_id',room.id).eq('user_id',auth.user.id)
+  if(error)return json({error:'Connected membership could not be recorded'},503)
+  return json({roomId:room.id,status:'connected'})
  }
  if(body.action==='request-join'){
   if(isHost)return json({error:'The host is already a room participant'},409)
