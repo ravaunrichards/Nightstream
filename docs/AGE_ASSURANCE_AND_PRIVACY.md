@@ -17,11 +17,7 @@ If selected, the Veriff customer integration must be configured specifically for
 Veriff documents the x-auth-client and x-hmac-signature webhook headers; the signature is calculated over the raw webhook body. Delivery is at least once and may be out of order, so any implementation must validate HMAC, make processing idempotent, and handle stale or superseded decisions safely.
 
 ## Jamaica data protection review
-Before sending identity-document or biometric information to a third party, obtain local legal/privacy review and confirm the controller's obligations with the Office of the Information Commissioner (OIC). The Jamaica Data Protection Act, 2020:
-- defines biometric data and includes it in sensitive personal data;
-- requires data-controller registration unless an applicable exception applies;
-- requires a Data Protection Officer for controllers processing sensitive personal data or on a large scale;
-- provides a prior-assessment process for specified processing.
+Before sending identity-document or biometric information to a third party, obtain local legal/privacy review and confirm the controller's obligations with the Office of the Information Commissioner (OIC). The Jamaica Data Protection Act, 2020 defines biometric data to include facial images and other identifying physical, physiological or behavioural characteristics, and includes biometric data in sensitive personal data. The OIC's current guidance states that data controllers processing personal data must register unless an exception applies; a DPO is required for controllers processing sensitive personal data, conviction data, or personal data on a large scale, or where the Commissioner gives notice. OIC guidance also requires an annual DPIA submission within the first 90 days of each calendar year and breach notification to the Commissioner within 72 hours of awareness. The exact application to Nightstream must be confirmed with qualified Jamaican counsel and the OIC.
 
 Official Act:
 https://www.oic.gov.jm/sites/default/files/page-files/The-Data-Protection-Act-2020-No.-7%20%28WebCompressed%29_0.pdf
