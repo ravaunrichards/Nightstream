@@ -19,3 +19,5 @@ test('guest-stage workflow requests host approval and records explicit consent b
 test('Render static hosting rewrites Yoti callback paths to the SPA entry point',async()=>{const render=await readFile(new URL('../render.yaml',import.meta.url),'utf8');assert.match(render,/source: \/\*/);assert.match(render,/destination: \/index\.html/)})
 
 test('Render hosting applies baseline browser security and immutable asset cache headers',async()=>{const render=await readFile(new URL('../render.yaml',import.meta.url),'utf8');assert.match(render,/name: X-Content-Type-Options/);assert.match(render,/name: X-Frame-Options/);assert.match(render,/name: Referrer-Policy/);assert.match(render,/name: Strict-Transport-Security/);assert.match(render,/max-age=31536000, immutable/)})
+
+test('guest stage requires an explicit consent checkbox before acceptance',()=>{assert.match(liveUi,/I consent to join this guest stage/);assert.match(liveUi,/guestConsentRoomId!==invite\.id/);assert.match(liveUi,/accept-guest-consent/)})
