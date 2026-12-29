@@ -55,7 +55,8 @@ Deno.serve(async(req:Request)=>{
  if(body.action==='mark-live'){
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can publish this room'},403)
   if(room.status!=='initializing'||!roomService)return json({error:'Room is not initializing or LiveKit is unavailable'},409)
-  let participants\n  try{participants=await roomService.listParticipants(room.room_key)}catch(e){console.error('Nightstream host presence lookup failed',e);return json({error:'Host connection could not be verified'},503)}
+  let participants
+  try{participants=await roomService.listParticipants(room.room_key)}catch(e){console.error('Nightstream host presence lookup failed',e);return json({error:'Host connection could not be verified'},503)}
   const hostConnected=participants.some(p=>{try{const m=JSON.parse(p.metadata||'{}');return m.product==='nightstream'&&m.userId===room.host_id&&m.role==='host'}catch{return false}})
   if(!hostConnected)return json({error:'The authorized host must connect to LiveKit before the room becomes discoverable'},409)
   const {error}=await admin.from('nightstream_live_rooms').update({status:'live',started_at:new Date().toISOString()}).eq('id',room.id).eq('status','initializing')
