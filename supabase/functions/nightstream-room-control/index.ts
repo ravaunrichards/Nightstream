@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can start this room'},403)
   if(room.status!=='scheduled')return json({error:'Room is not in the scheduled state'},409)
   if(!roomService)return json({error:'LiveKit server credentials are not configured'},503)
-  await roomService.createRoom({name:room.room_key,emptyTimeout:60,maxParticipants:100})
+  try{await roomService.createRoom({name:room.room_key,emptyTimeout:60,maxParticipants:100})}catch(e){console.error('Nightstream LiveKit room creation failed',e);return json({error:'LiveKit room could not be initialized'},503)}
   const {error}=await admin.from('nightstream_live_rooms').update({status:'initializing'}).eq('id',room.id).eq('status','scheduled')
   if(error)return json({error:'Room lifecycle update failed'},503)
   return json({roomId:room.id,status:'initializing'})
@@ -55,7 +55,7 @@ Deno.serve(async(req:Request)=>{
  if(body.action==='mark-live'){
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can publish this room'},403)
   if(room.status!=='initializing'||!roomService)return json({error:'Room is not initializing or LiveKit is unavailable'},409)
-  const participants=await roomService.listParticipants(room.room_key)
+  let participants\n  try{participants=await roomService.listParticipants(room.room_key)}catch(e){console.error('Nightstream host presence lookup failed',e);return json({error:'Host connection could not be verified'},503)}
   const hostConnected=participants.some(p=>{try{const m=JSON.parse(p.metadata||'{}');return m.product==='nightstream'&&m.userId===room.host_id&&m.role==='host'}catch{return false}})
   if(!hostConnected)return json({error:'The authorized host must connect to LiveKit before the room becomes discoverable'},409)
   const {error}=await admin.from('nightstream_live_rooms').update({status:'live',started_at:new Date().toISOString()}).eq('id',room.id).eq('status','initializing')
@@ -66,7 +66,7 @@ Deno.serve(async(req:Request)=>{
  if(body.action==='end'){
   if(!isHost&&!isAdmin)return json({error:'Only the host or owner administrator can end this room'},403)
   if(['initializing','live'].includes(room.status)&&!roomService)return json({error:'LiveKit is unavailable; refusing to mark an active room ended'},503)
-  if(roomService){try{await roomService.deleteRoom(room.room_key)}catch(e){console.error('Nightstream LiveKit room termination failed',e);return json({error:'LiveKit room termination failed; database state was not changed'},503)}}
+  if(['initializing','live'].includes(room.status)){try{await roomService!.deleteRoom(room.room_key)}catch(e){console.error('Nightstream LiveKit room termination failed',e);return json({error:'LiveKit room termination failed; database state was not changed'},503)}}
   const {error}=await admin.from('nightstream_live_rooms').update({status:'ended',ended_at:new Date().toISOString()}).eq('id',room.id).in('status',['scheduled','initializing','live'])
   if(error)return json({error:'Room could not be closed'},503)
   await admin.from('nightstream_audit_events').insert({actor_id:auth.user.id,event_type:'live.room_ended',target_type:'room',target_id:room.id})
