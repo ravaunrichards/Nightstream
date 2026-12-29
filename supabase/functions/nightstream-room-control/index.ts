@@ -49,7 +49,7 @@ Deno.serve(async(req:Request)=>{
   if(!roomService)return json({error:'LiveKit server credentials are not configured'},503)
   try{await roomService.createRoom({name:room.room_key,emptyTimeout:60,maxParticipants:100})}catch(e){console.error('Nightstream LiveKit room creation failed',e);return json({error:'LiveKit room could not be initialized'},503)}
   const {error}=await admin.from('nightstream_live_rooms').update({status:'initializing'}).eq('id',room.id).eq('status','scheduled')
-  if(error)return json({error:'Room lifecycle update failed'},503)
+  if(error){try{await roomService.deleteRoom(room.room_key)}catch(e){console.error('Nightstream orphan room cleanup failed',e)}return json({error:'Room lifecycle update failed'},503)}
   return json({roomId:room.id,status:'initializing'})
  }
  if(body.action==='mark-live'){
