@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8')
 const css=await readFile(new URL('../src/styles.css',import.meta.url),'utf8')
 const liveUi=await readFile(new URL('../src/LiveWorkspace.tsx',import.meta.url),'utf8')
+const memberUi=await readFile(new URL('../src/MemberWorkspaces.tsx',import.meta.url),'utf8')
+const adminUi=await readFile(new URL('../src/AdminWorkspace.tsx',import.meta.url),'utf8')
 const architecture=await readFile(new URL('../docs/ARCHITECTURE.md',import.meta.url),'utf8')
 test('mobile navigation preserves horizontal whole-word labels',()=>{assert.match(css,/overflow-x:auto/);assert.match(css,/white-space:nowrap/);assert.match(app,/<span>\{name\}<\/span>/)})
 test('non-admin users are age-gated before platform navigation renders',()=>{assert.match(app,/if\(!access\.allowed&&!access\.administrator\)/);assert.match(app,/access\?\.administrator\?\[\.\.\.sections,adminSection\]/);assert.match(app,/18\+ access verified/)})
@@ -25,3 +27,7 @@ test('guest stage requires an explicit consent checkbox before acceptance',()=>{
 test('owner administrator can review guest requests and end any Nightstream room',()=>{assert.match(liveUi,/activeRoom&&\(isHost\|\|isAdmin\)/);assert.match(liveUi,/\(isHost\|\|isAdmin\)&&<div className="panel guest-requests"/);assert.match(liveUi,/if\(isHost\|\|isAdmin\)await invoke\('nightstream-room-control',\{action:'end'/)})
 
 test('Yoti callback keeps the session identifier available while verification is pending or under review',()=>{assert.match(app,/verification\?\.status==='verified'\|\|verification\?\.status==='rejected'\|\|verification\?\.status==='expired'/);assert.doesNotMatch(app,/window\.history\.replaceState\(\{\},'',window\.location\.pathname\)\s*\n\s*\}/)})
+
+test('member navigation renders functional discovery, media, creator, chat and settings workspaces',()=>{for(const name of ['DiscoverWorkspace','MediaWorkspace','CreatorWorkspace','ChatWorkspace','SettingsWorkspace'])assert.match(memberUi,new RegExp('export function '+name));for(const table of ['nightstream_live_rooms','nightstream_creator_profiles','nightstream_follows','nightstream_media','nightstream_profiles'])assert.ok(memberUi.includes(table),table);assert.match(app,/section==='Discover'&&<DiscoverWorkspace/);assert.match(app,/section==='Videos'&&<MediaWorkspace/);assert.match(app,/section==='Creators'&&<CreatorWorkspace/);assert.match(app,/section==='Settings'&&<SettingsWorkspace/);assert.doesNotMatch(app,/Feature operations are not enabled/)})
+
+test('owner administrator workspace provides audited moderation queues and live room controls',()=>{for(const action of ['review-report','review-creator','review-media','moderate-chat','remove-participant','end'])assert.ok(adminUi.includes(action),action);assert.match(adminUi,/nightstream-admin-control/);assert.match(app,/section==='Admin Centre'&&access\.administrator&&<AdminWorkspace\/>/)})
