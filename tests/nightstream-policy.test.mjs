@@ -1,0 +1,13 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+const app=await readFile(new URL('../src/App.tsx',import.meta.url),'utf8')
+const css=await readFile(new URL('../src/styles.css',import.meta.url),'utf8')
+const liveUi=await readFile(new URL('../src/LiveWorkspace.tsx',import.meta.url),'utf8')
+const architecture=await readFile(new URL('../docs/ARCHITECTURE.md',import.meta.url),'utf8')
+test('mobile navigation preserves horizontal whole-word labels',()=>{assert.match(css,/overflow-x:auto/);assert.match(css,/white-space:nowrap/);assert.match(app,/<span>\{name\}<\/span>/)})
+test('non-admin users are age-gated before platform navigation renders',()=>{assert.match(app,/if\(!access\.allowed&&!access\.administrator\)/);assert.match(app,/access\?\.administrator\?\[\.\.\.sections,adminSection\]/);assert.match(app,/18\+ access verified/)})
+test('LIVE workspace calls the canonical backend room and token functions',()=>{assert.match(liveUi,/nightstream-room-control/);assert.match(liveUi,/nightstream-livekit-token/);assert.match(liveUi,/nightstream_chat_messages/)})
+test('host consent and media permissions are explicit before broadcasting',()=>{assert.match(liveUi,/hostConsent/);assert.match(liveUi,/consentAccepted:true/);assert.match(liveUi,/!cameraReady&&!microphoneReady/)})
+test('LIVE workspace supports host, viewer, chat and room lifecycle operations',()=>{for(const action of ["action:'create'","action:'start'","action:'mark-live'","action:'join-public'","action:'mark-connected'","action:'end'","action:'leave'"])assert.ok(liveUi.includes(action),action);assert.match(liveUi,/setCameraEnabled/);assert.match(liveUi,/setMicrophoneEnabled/)})
+test('backend source of truth is the TIKORA shared Supabase repository',()=>{assert.match(architecture,/canonical TIKORA migration manifest/);assert.match(architecture,/canonical TIKORA Supabase repository/);assert.match(architecture,/existing TIKORA super_admin/)})
