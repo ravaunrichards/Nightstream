@@ -19,7 +19,7 @@ The migration enables RLS on all Nightstream application tables. Age-assurance a
 
 ## External integration gates
 - Age-assurance provider and signed callback are not selected/configured; ordinary member access therefore remains locked.
-- The confirmed owner UUID is not yet provisioned in the existing TIKORA tikora_admins super_admin role.
+- The existing TIKORA super_admin role is the owner-administrator source of truth.
 - TIKORA Supabase migration deployment requires migration-history reconciliation and a disposable test environment.
 - LiveKit server secrets and Render service/domain configuration are not provisioned here.
 - Monetization remains disabled until written provider approval for the exact Nightstream business model.
