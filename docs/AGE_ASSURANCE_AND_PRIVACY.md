@@ -12,7 +12,9 @@ Official references:
 - https://devdocs.veriff.com/docs/webhooks-guide
 - https://devdocs.veriff.com/docs/hmac-authentication-and-endpoint-security
 
-If selected, the Veriff customer integration must be configured specifically for Age Validation with the minimum age set to 18. A generic identity-verification approval must never be treated as proof of 18+ unless the provider product configuration confirms that age threshold.
+If selected, the Veriff customer integration must be configured specifically for Age Validation with the minimum age set to 18. Veriff's published supported-document list explicitly lists Jamaica for passports, national ID cards, and driver's licences; this is document coverage, not confirmation that a customer account or every jurisdiction has been approved. A generic identity-verification approval must never be treated as proof of 18+ unless the provider product configuration confirms that age threshold.
+
+Country coverage reference: https://www.veriff.com/supported-countries
 
 Veriff documents the x-auth-client and x-hmac-signature webhook headers; the signature is calculated over the raw webhook body. Delivery is at least once and may be out of order, so any implementation must validate HMAC, make processing idempotent, and handle stale or superseded decisions safely.
 
