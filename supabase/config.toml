@@ -1,5 +1,6 @@
-project_id = "nightstream"
+project_id = "tikora"
 
+# Nightstream uses the existing TIKORA Supabase project; it does not create a second auth/database project.
 [functions.nightstream-access]
 verify_jwt = false
 
