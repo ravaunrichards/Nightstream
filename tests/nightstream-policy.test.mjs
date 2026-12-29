@@ -13,3 +13,5 @@ test('LIVE workspace supports host, viewer, chat and room lifecycle operations',
 test('backend source of truth is the TIKORA shared Supabase repository',()=>{assert.match(architecture,/canonical TIKORA migration manifest/);assert.match(architecture,/canonical TIKORA Supabase repository/);assert.match(architecture,/existing TIKORA super_admin/)})
 
 test('locked member gate offers server-side Yoti age verification and refreshes signed results',()=>{assert.match(app,/nightstream-age-assurance/);assert.match(app,/action:'create-session'/);assert.match(app,/action:'refresh-session'/);assert.match(app,/Verify age securely/);assert.match(app,/access\.administrator/)})
+
+test('guest-stage workflow requests host approval and records explicit consent before publishing',()=>{assert.match(liveUi,/action:'request-join'/);assert.match(liveUi,/action:'approve-guest'/);assert.match(liveUi,/action:'accept-guest-consent'/);assert.match(liveUi,/Request guest stage/);assert.match(liveUi,/Approve guest/);assert.match(liveUi,/Accept & join stage/);assert.match(liveUi,/setCanPublish\(publisher\)/)})
