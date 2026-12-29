@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, VideoOff, X } from 'lucide-react'
+import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, X } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
 
