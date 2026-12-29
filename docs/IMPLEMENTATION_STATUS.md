@@ -3,36 +3,44 @@
 Last reviewed: 2026-12-29
 
 ## Implemented in source
-- Standalone Nightstream frontend in this repository; separate from TIKORA LIVE and Nightream.
+- Standalone Nightstream frontend in this repository; separate from regular TIKORA LIVE and Nightream.
 - Existing TIKORA Supabase Auth sign-in.
-- Frontend access gate: non-admins are denied until server returns a current 18+ decision approved for the jurisdiction.
-- Owner administrator visibility is based on the existing TIKORA `tikora_admins.role = 'super_admin'` record. No duplicate admin allowlist is created.
-- LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join, live chat, guest-stage requests, host approval, guest consent and guest publisher controls.
+- Frontend access gate: non-admins are denied until the server returns a current trusted 18+ decision under the owner-approved global jurisdiction policy.
+- Owner administrator access is based on the existing TIKORA tikora_admins.role = super_admin record. The owner bypasses the Nightstream age gate at all times; no duplicate admin allowlist is created.
+- LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join, live chat, guest-stage requests, host approval, explicit guest consent and guest publisher controls.
+- Host presence is rechecked before viewer/guest token issuance and connection; ended rooms reject further guest and participant actions.
+- Discovery for public LIVE rooms and approved creators, including creator follow/unfollow.
+- Private media upload/library with rights confirmation and moderation state.
+- Creator application and profile editing.
+- LIVE room chat entry point, plus real room-scoped chat inside broadcasts.
+- Separate Nightstream profile and public/private visibility settings.
+- Owner Admin Centre with report review, creator approval/suspension, media moderation, chat moderation, participant removal and room termination. Admin actions are server-authorized and audited.
 - Responsive mobile navigation with whole-word horizontal labels.
-- Render static-site Blueprint with auto-deploy disabled.
-- Server-side Yoti age-assurance adapter with hosted Doc Scan sessions, signed RSA-PSS notification verification, replay protection, and jurisdiction fail-closed behavior.
+- Render static-site Blueprint with SPA callback rewrite, security headers, immutable asset caching and auto-deploy disabled.
+- Server-side Yoti age-assurance adapter in the companion TIKORA integration PR: hosted Doc Scan, 18+ threshold, passive liveness, AUTO document authenticity, signed RSA-PSS notifications, replay protection and fail-closed policy.
 - Jamaica privacy and age-assurance release checklist.
 
 ## Backend source in companion TIKORA repository
-- Canonical migrations: `245_Nightstream_Core.sql` and `246_Nightstream_Private_Media.sql`.
-- Nightstream-specific RLS, age eligibility helper functions, private media storage, room/chat/report/audit tables.
-- Nightstream access resolver, LiveKit token issuer and room-control Edge Functions.
-- Existing TIKORA shared LiveKit provider helper is reused.
-- The three functions are in the controlled production deploy allowlist.
+- Canonical Nightstream migrations: 245_Nightstream_Core.sql, 246_Nightstream_Private_Media.sql, 247_Nightstream_Age_Assurance_Provider_Events.sql and 248_Nightstream_Creator_Follows.sql.
+- Nightstream-specific RLS, age eligibility helpers, private media storage, creator follows, room/chat/report/audit tables.
+- Five Nightstream Edge Functions: access resolver, owner admin moderation, age assurance, LiveKit token issuer and room control.
+- Existing TIKORA shared Supabase Auth and LiveKit provider are reused; no second Auth or LiveKit project is created.
+- The five functions are in the controlled production deploy allowlist.
 
-Companion integration PR: https://github.com/ravaunrichards/Tikora/pull/722
+Companion integration PR: https://github.com/ravaunrichards/Tikora/pull/726
 
 ## Verification
-- Nightstream main branch CI: PASS (frontend type-check, policy tests, production build).
-- TIKORA integration CI: pending final run for the latest integration branch head. Earlier disposable Supabase migration run reached and passed the Nightstream migration application stage before the latest deploy-manifest additions; final full run is still required.
-- No production migration or Edge Function deployment is claimed.
-- No Render Nightstream service is currently created or deployed.
+- Nightstream standalone frontend CI has passed for the prior guest-stage and access-gate commits; latest member/admin workspace changes are awaiting the next CI run.
+- TIKORA integration CI is running against the refreshed release candidate. Earlier runs found and repaired test assertions and a Yoti variable redeclaration; final CI must pass before merge.
+- Production Supabase currently has no Nightstream tables or Edge Functions deployed. Its migration history ends at 239.
+- No Nightstream Render service is currently created or deployed.
 
 ## Release blockers
-1. Owner must complete Yoti business onboarding/contracting, configure the production Age Verification service with an 18+ Doc Scan threshold, and supply the Yoti API key and SDK ID. The adapter is implemented but cannot verify real users until those credentials are configured.
-2. Jamaican privacy/legal review must approve the actual data flow, lawful basis, retention, cross-border processing, controller registration/DPO/DPIA obligations and incident process; only then may the jurisdiction policy secrets be enabled.
-3. Owner must confirm that the existing Render workspace named `My Workspace` is the intended workspace for `nightstream-web`. The Blueprint is present but auto-deploy is disabled.
-4. After those gates, apply the canonical TIKORA migrations, deploy the allowlisted functions, deploy the Render frontend, and verify real owner/non-admin, Yoti, LiveKit and chat workflows in production.
+1. Owner must complete Yoti business onboarding/contracting, configure the production Age Verification service with an 18+ Doc Scan threshold, and supply YOTI_AGE_API_KEY and YOTI_AGE_SDK_ID as Supabase Edge Function secrets.
+2. Jamaican privacy/legal review must approve the actual data flow, lawful basis, retention, cross-border processing, controller registration/DPO/DPIA obligations and incident process; only then may the jurisdiction policy secrets be enabled. The current adapter applies an owner-approved GLOBAL policy; it does not perform IP-based country detection.
+3. The connected production migration history ends at 239. The canonical release hook applies every missing manifest migration, so deploying Nightstream 245–248 would also apply existing TIKORA PROMOTE migrations 240–244. Those unrelated financial/rewards migrations require explicit owner approval before the production release is merged or deployed.
+4. The Render account currently has Tikora and Tikora_Backup projects but no Nightstream service. Owner must confirm the intended project/workspace for the Nightstream static site and provide the shared TIKORA frontend Supabase publishable configuration.
+5. After these gates, merge the companion PR, apply migrations, deploy the five Edge Functions, create/deploy the Nightstream Render static site, configure provider secrets, and verify real owner/member, Yoti, LiveKit, chat, moderation and mobile workflows.
 
 ## Access safety
-Until the provider and jurisdiction checks are live, every non-owner-administrator account remains blocked. The existing TIKORA super_admin account is designed to bypass the age-assurance gate without depending on age-provider availability. This does not waive participant consent, privacy, security or other legal obligations.
+Until the provider and jurisdiction checks are live, every non-owner-administrator account remains blocked from every Nightstream section and data path. The existing TIKORA super_admin owner bypasses the age-assurance gate at all times. Administrator access does not waive participant consent, privacy, security or other legal obligations.
