@@ -18,7 +18,7 @@ Nightstream is a standalone livestreaming and creator platform, separate from re
 The app reuses the existing TIKORA authentication session; it does not create a second identity.
 
 ## Backend
-See docs/ARCHITECTURE.md, docs/OPERATIONS.md, and docs/ACCEPTANCE.md. The migration and Edge Functions are additive Nightstream components. Do not apply the migration to the hosted TIKORA database until migration-history reconciliation and isolated-database tests are complete.
+See docs/ARCHITECTURE.md, docs/OPERATIONS.md, and docs/ACCEPTANCE.md. The database migrations and Edge Functions are maintained in the canonical TIKORA repository, using the shared Supabase Auth and LiveKit provider configuration. Do not apply the migration to the hosted TIKORA database until migration-history reconciliation and isolated-database tests are complete.
 
 ## Current verified implementation boundary
 The repository contains a runnable frontend shell, additive Nightstream schema, fail-closed access resolver, scoped LiveKit token issuer, CI checks, and operations documentation. It is not yet production-ready. Age-assurance provider integration, owner UUID provisioning, database migration deployment, LiveKit secret configuration, full creator/media/chat/LIVE workflows, moderation operations, and production hosting remain unverified. Payments remain disabled.
