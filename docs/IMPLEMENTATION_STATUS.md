@@ -32,13 +32,13 @@ Companion integration PR: https://github.com/ravaunrichards/Tikora/pull/726
 ## Verification
 - Nightstream standalone frontend CI passes on the latest main commit, including member/admin workspaces, guest-stage consent, Yoti callback retry handling, Render SPA routing and static security headers.
 - TIKORA integration CI is running against the refreshed release candidate. Earlier runs found and repaired test assertions and a Yoti variable redeclaration; final CI must pass before merge.
-- Production Supabase currently has no Nightstream tables or Edge Functions deployed. Its migration history ends at 239.
+- Production Supabase currently has no Nightstream tables or Edge Functions deployed. Its migration history now ends at 244; the existing TIKORA PROMOTE migrations 240–244 are already applied.
 - No Nightstream Render service is currently created or deployed.
 
 ## Release blockers
 1. Owner must complete Yoti business onboarding/contracting, configure the production Age Verification service with an 18+ Doc Scan threshold, and supply YOTI_AGE_API_KEY and YOTI_AGE_SDK_ID as Supabase Edge Function secrets.
 2. Jamaican privacy/legal review must approve the actual data flow, lawful basis, retention, cross-border processing, controller registration/DPO/DPIA obligations and incident process; only then may the jurisdiction policy secrets be enabled. The current adapter applies an owner-approved GLOBAL policy; it does not perform IP-based country detection.
-3. The connected production migration history ends at 239. The canonical release hook applies every missing manifest migration, so deploying Nightstream 245–248 would also apply existing TIKORA PROMOTE migrations 240–244. Those unrelated financial/rewards migrations require explicit owner approval before the production release is merged or deployed.
+3. Production migration history now ends at 244, so the Nightstream release will apply migrations 245–248 only. The canonical TIKORA release PR must still pass CI before merge and backend deployment.
 4. The Render account currently has Tikora and Tikora_Backup projects but no Nightstream service. Owner must confirm the intended project/workspace for the Nightstream static site and provide the shared TIKORA frontend Supabase publishable configuration.
 5. After these gates, merge the companion PR, apply migrations, deploy the five Edge Functions, create/deploy the Nightstream Render static site, configure provider secrets, and verify real owner/member, Yoti, LiveKit, chat, moderation and mobile workflows.
 
