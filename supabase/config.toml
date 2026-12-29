@@ -1,0 +1,7 @@
+project_id = "nightstream"
+
+[functions.nightstream-access]
+verify_jwt = false
+
+[functions.nightstream-livekit-token]
+verify_jwt = false
