@@ -23,3 +23,5 @@ test('Render hosting applies baseline browser security and immutable asset cache
 test('guest stage requires an explicit consent checkbox before acceptance',()=>{assert.match(liveUi,/I consent to join this guest stage/);assert.match(liveUi,/guestConsentRoomId!==invite\.id/);assert.match(liveUi,/accept-guest-consent/)})
 
 test('owner administrator can review guest requests and end any Nightstream room',()=>{assert.match(liveUi,/activeRoom&&\(isHost\|\|isAdmin\)/);assert.match(liveUi,/\(isHost\|\|isAdmin\)&&<div className="panel guest-requests"/);assert.match(liveUi,/if\(isHost\|\|isAdmin\)await invoke\('nightstream-room-control',\{action:'end'/)})
+
+test('Yoti callback keeps the session identifier available while verification is pending or under review',()=>{assert.match(app,/verification\?\.status==='verified'\|\|verification\?\.status==='rejected'\|\|verification\?\.status==='expired'/);assert.doesNotMatch(app,/window\.history\.replaceState\(\{\},'',window\.location\.pathname\)\s*\n\s*\}/)})
