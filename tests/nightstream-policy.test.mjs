@@ -37,3 +37,5 @@ test('media owners control private/public visibility while moderation remains ap
 test('Nightstream profile privacy defaults to private until the member opts into public visibility',()=>{assert.match(memberUi,/const \[visibility,setVisibility\]=useState\('private'\)/);assert.match(memberUi,/option value="private">Private/)})
 
 test('members can submit a room report that enters the owner moderation queue',()=>{assert.match(liveUi,/nightstream_reports'\)\.insert/);assert.match(liveUi,/Report this broadcast/);assert.match(liveUi,/Submit report/);assert.match(liveUi,/category:reportCategory,details,status:'open'/)})
+
+test('owner moderation supports creator reinstatement and chat-message restoration',()=>{assert.match(adminUi,/creator_status==='suspended'\?'Reinstate':'Approve'/);assert.match(adminUi,/moderation_state==='hidden'\?\<button className="primary compact"[^]*Restore/)})
