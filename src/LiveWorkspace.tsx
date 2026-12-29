@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Mic, MicOff, Radio, RefreshCw, Send, ShieldCheck, Video, VideoOff, X } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { supabase } from './lib/supabase'
@@ -129,7 +130,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   }catch(e){setError(e instanceof Error?e.message:'Unable to close the room.')}
   finally{setBusy(false)}
  }
- async function sendMessage(e:React.FormEvent){
+ async function sendMessage(e:FormEvent){
   e.preventDefault()
   const body=message.trim()
   if(!body||!activeRoom||!supabase)return
@@ -147,7 +148,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  }
 
  return <section className="live-workspace">
-  <div className="live-heading"><div><p className="eyebrow">NIGHTSTREAM BROADCASTING</p><h2>Nightstream LIVE</h2><p className="muted">Independent rooms, separate from TIKORA LIVE.</p></div><button className="secondary compact" onClick={()=>void loadRooms()} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
+  <div className="live-heading"><div><p className="eyebrow">NIGHTSTREAM BROADCASTING</p><h2>Nightstream LIVE</h2><p className="muted">Independent rooms, separate from TIKORA LIVE. {isAdmin ? "Owner administrator access is active." : "Your 18+ access is verified."}</p></div><button className="secondary compact" onClick={()=>void loadRooms()} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
   {error&&<div className="live-alert error-alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
   {notice&&<div className="live-alert notice-alert">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
   {activeRoom?<div className="broadcast-layout">
@@ -160,7 +161,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
      <div ref={audioContainer} className="audio-container"/>
     </div>
     <div className="stage-controls">
-     {isHost&&<><button className={cameraOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleCamera()}><Video size={17}/>{cameraOn?'Camera on':'Camera off'}</button><button className={micOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleMic()}>{micOn?<Mic size={17}/>:<MicOff size={17}/ >}{micOn?'Mic on':'Mic off'}</button></>}
+     {isHost&&<><button className={cameraOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleCamera()}><Video size={17}/>{cameraOn?'Camera on':'Camera off'}</button><button className={micOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleMic()}>{micOn?<Mic size={17}/>:<MicOff size={17} />}{micOn?'Mic on':'Mic off'}</button></>}
      <button className="end-button" disabled={busy} onClick={()=>void leaveRoom()}>{isHost?'End broadcast':'Leave broadcast'}</button>
     </div>
    </div>
