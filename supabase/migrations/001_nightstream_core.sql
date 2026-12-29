@@ -161,9 +161,7 @@ create policy "nightstream live discovery requires access" on public.nightstream
  using (public.nightstream_has_access() and ((status='live' and audience='public') or host_id=auth.uid() or public.nightstream_is_admin()));
 create policy "nightstream host creates own room" on public.nightstream_live_rooms for insert to authenticated
  with check (public.nightstream_has_access() and host_id=auth.uid() and status='scheduled');
-create policy "nightstream host ends own room" on public.nightstream_live_rooms for update to authenticated
- using (public.nightstream_has_access() and (host_id=auth.uid() or public.nightstream_is_admin()))
- with check (public.nightstream_has_access() and (host_id=auth.uid() or public.nightstream_is_admin()));
+-- Room lifecycle transitions are service-role only; clients cannot mark a room live.
 
 create policy "nightstream participants see room members" on public.nightstream_live_participants for select to authenticated
  using (public.nightstream_has_access() and (user_id=auth.uid() or public.nightstream_is_admin() or exists (
@@ -176,9 +174,9 @@ create policy "nightstream participants leave" on public.nightstream_live_partic
  with check (public.nightstream_has_access() and user_id=auth.uid() and state in ('left','requested'));
 
 create policy "nightstream chat read" on public.nightstream_chat_messages for select to authenticated
- using (public.nightstream_has_access() and moderation_state='visible' and exists (
+ using (public.nightstream_has_access() and (public.nightstream_is_admin() or (moderation_state='visible' and exists (
   select 1 from public.nightstream_live_participants p where p.room_id=nightstream_chat_messages.room_id and p.user_id=auth.uid() and p.state='connected'
- ));
+ ))));
 create policy "nightstream chat send" on public.nightstream_chat_messages for insert to authenticated
  with check (public.nightstream_has_access() and sender_id=auth.uid()
   and exists (select 1 from public.nightstream_live_rooms r where r.id=room_id and r.status='live' and r.comments_enabled)
@@ -192,5 +190,6 @@ create policy "nightstream audit admin read" on public.nightstream_audit_events 
 revoke insert,update,delete on public.nightstream_admins,public.nightstream_age_assurance,public.nightstream_audit_events from anon,authenticated;
 revoke all on public.nightstream_admins,public.nightstream_age_assurance,public.nightstream_audit_events from anon,authenticated;
 grant all on public.nightstream_admins,public.nightstream_age_assurance,public.nightstream_audit_events to service_role;
-grant select,insert,update on public.nightstream_profiles,public.nightstream_creator_profiles,public.nightstream_media,public.nightstream_live_rooms,public.nightstream_live_participants,public.nightstream_chat_messages,public.nightstream_reports to authenticated;
+grant select,insert,update on public.nightstream_profiles,public.nightstream_creator_profiles,public.nightstream_media,public.nightstream_live_participants,public.nightstream_chat_messages,public.nightstream_reports to authenticated;
+grant select,insert on public.nightstream_live_rooms to authenticated;
 grant all on public.nightstream_profiles,public.nightstream_creator_profiles,public.nightstream_media,public.nightstream_live_rooms,public.nightstream_live_participants,public.nightstream_chat_messages,public.nightstream_reports to service_role;
