@@ -26,6 +26,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  const [notice,setNotice]=useState('')
  const [joinRequests,setJoinRequests]=useState<GuestRequest[]>([])
  const [guestInvites,setGuestInvites]=useState<LiveRoom[]>([])
+ const [guestConsentRoomId,setGuestConsentRoomId]=useState<string|null>(null)
  const localVideo=useRef<HTMLVideoElement>(null)
  const remoteVideo=useRef<HTMLVideoElement>(null)
  const audioContainer=useRef<HTMLDivElement>(null)
@@ -168,6 +169,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  }
  async function acceptGuestInvite(target:LiveRoom){
   await connectToRoom(target,false,true)
+  setGuestConsentRoomId(null)
  }
  async function leaveRoom(){
   if(!activeRoom)return
@@ -202,7 +204,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   <div className="live-heading"><div><p className="eyebrow">NIGHTSTREAM BROADCASTING</p><h2>Nightstream LIVE</h2><p className="muted">Independent rooms, separate from TIKORA LIVE. {isAdmin ? "Owner administrator access is active." : "Your 18+ access is verified."}</p></div><button className="secondary compact" onClick={()=>{void loadRooms();void loadGuestInvites();if(activeRoom&&isHost)void loadJoinRequests(activeRoom.id)}} disabled={busy}><RefreshCw size={15}/> Refresh</button></div>
   {error&&<div className="live-alert error-alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
   {notice&&<div className="live-alert notice-alert">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
-  {guestInvites.length>0&&!activeRoom&&<div className="panel guest-invites"><div className="panel-heading"><h3><Users size={18}/> Guest invitations</h3><span className="live-count">{guestInvites.length} pending</span></div>{guestInvites.map(invite=><div className="guest-request-row" key={invite.id}><div><b>{invite.title}</b><small>Host invited you to join the stage. Your camera and microphone remain off until you accept and grant permission.</small></div><button className="primary compact" disabled={busy} onClick={()=>void acceptGuestInvite(invite)}>Accept & join stage</button></div>)}</div>}
+  {guestInvites.length>0&&!activeRoom&&<div className="panel guest-invites"><div className="panel-heading"><h3><Users size={18}/> Guest invitations</h3><span className="live-count">{guestInvites.length} pending</span></div>{guestInvites.map(invite=><div className="guest-request-row" key={invite.id}><div><b>{invite.title}</b><small>Host invited you to join the stage. Your camera and microphone remain off until you accept and grant permission.</small><label className="consent-line"><input type="checkbox" checked={guestConsentRoomId===invite.id} onChange={event=>setGuestConsentRoomId(event.target.checked?invite.id:null)}/><span>I consent to join this guest stage and publish my camera and microphone after browser permission is granted.</span></label></div><button className="primary compact" disabled={busy||guestConsentRoomId!==invite.id} onClick={()=>void acceptGuestInvite(invite)}>Accept & join stage</button></div>)}</div>}
   {activeRoom?<div className="broadcast-layout">
    <div className="broadcast-stage">
     <div className="stage-top"><span className="live-pill">{isHost?'YOU ARE LIVE':'LIVE NOW'}</span><b>{activeRoom.title}</b><span className="stage-viewer-label">{isHost?'Host studio':canPublish?'Approved guest stage':'Viewer'}</span></div>
