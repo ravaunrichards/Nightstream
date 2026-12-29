@@ -30,11 +30,10 @@ Configure these as Supabase Edge Function secrets in the existing TIKORA Supabas
 - YOTI_AGE_SDK_ID
 - NIGHTSTREAM_APP_URL (the deployed Nightstream frontend origin)
 - NIGHTSTREAM_AGE_VERIFICATION_VALIDITY_DAYS (1–365; default 365)
-- NIGHTSTREAM_BLOCKED_JURISDICTIONS (optional comma-separated ISO-3166-1 alpha-3 codes)
 - NIGHTSTREAM_JURISDICTION_POLICY_APPROVED=true
 - NIGHTSTREAM_ALLOWED_JURISDICTIONS=GLOBAL
 
-The final two settings are a deliberate owner/legal approval gate. Do not enable them until the operator has approved the actual jurisdictions, provider terms, and data-processing arrangement. If credentials or policy approval are absent, every non-administrator remains locked. The TIKORA super_admin owner retains Nightstream access at all times.
+The final two settings are a deliberate owner/legal approval gate. This adapter currently supports an owner-approved GLOBAL policy; it does not infer a user's physical jurisdiction from an IP address. If the operator wants country-specific allow/deny rules, a trusted server-side geolocation source and a jurisdiction policy table must be added before launch. Do not enable them until the operator has approved the actual jurisdictions, provider terms, and data-processing arrangement. If credentials or policy approval are absent, every non-administrator remains locked. The TIKORA super_admin owner retains Nightstream access at all times.
 
 ## Jamaica data protection review
 
