@@ -22,3 +22,6 @@ See docs/ARCHITECTURE.md, docs/OPERATIONS.md, and docs/ACCEPTANCE.md. The migrat
 
 ## Current verified implementation boundary
 The repository contains a runnable frontend shell, additive Nightstream schema, fail-closed access resolver, scoped LiveKit token issuer, CI checks, and operations documentation. It is not yet production-ready. Age-assurance provider integration, owner UUID provisioning, database migration deployment, LiveKit secret configuration, full creator/media/chat/LIVE workflows, moderation operations, and production hosting remain unverified. Payments remain disabled.
+
+## Hosting
+A Render static-site Blueprint is provided in render.yaml. Auto-deploy is disabled until the owner confirms the intended Render workspace and the existing TIKORA Supabase public URL and anon key are configured. No second Supabase project is required.
