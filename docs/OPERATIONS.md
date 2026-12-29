@@ -20,3 +20,6 @@ Run npm install, npm run typecheck, npm test, and npm run build. Then run databa
 
 ## Incident response
 Immediately end affected Nightstream rooms for credible imminent safety threats, preserve minimum necessary evidence under the approved retention policy, restrict access to case records, document actions in the audit table, and escalate to the designated safety/legal contact. Do not promise absolute protection against screen capture.
+
+## Render frontend service
+The Render Blueprint is defined in render.yaml for a static site named nightstream-web. It is intentionally configured with autoDeploy disabled. The workspace owner must confirm the intended Render workspace, then provide the existing TIKORA Supabase URL and anon key as build-time environment variables. No service is created by this repository commit alone.
