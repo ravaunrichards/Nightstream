@@ -66,6 +66,8 @@ export function DiscoverWorkspace({userId,onOpenLive}:{userId:string;onOpenLive:
 export function MediaWorkspace({userId,isAdmin}:{userId:string;isAdmin:boolean}) {
  const [items,setItems]=useState<MediaItem[]>([])
  const [title,setTitle]=useState('')
+ const [uploadAudience,setUploadAudience]=useState('private')
+ const [audienceById,setAudienceById]=useState<Record<string,string>>({})
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
@@ -80,6 +82,14 @@ export function MediaWorkspace({userId,isAdmin}:{userId:string;isAdmin:boolean})
   setItems(signed as MediaItem[])
  }
  useEffect(()=>{void load()},[userId])
+ async function updateAudience(item:MediaItem) {
+  if(!supabase||item.owner_id!==userId)return
+  const audience=audienceById[item.id]||item.audience
+  setBusy(true);setError('');setNotice('')
+  const {error}=await supabase.from('nightstream_media').update({audience}).eq('id',item.id).eq('owner_id',userId)
+  if(error)setError(error.message);else{setNotice('Media visibility updated.');await load()}
+  setBusy(false)
+ }
  async function upload(event:FormEvent<HTMLFormElement>) {
   event.preventDefault()
   if(!supabase)return
@@ -96,18 +106,18 @@ export function MediaWorkspace({userId,isAdmin}:{userId:string;isAdmin:boolean})
   if(uploadError){setError(uploadError.message);setBusy(false);return}
   const {error:insertError}=await supabase.from('nightstream_media').insert({
    owner_id:userId,object_key:objectKey,media_type:file.type.startsWith('video/')?'video':'image',
-   title:title.trim()||file.name.slice(0,120),description:'',audience:'private',rights_confirmed:true,moderation_state:'pending',
+   title:title.trim()||file.name.slice(0,120),description:'',audience:uploadAudience,rights_confirmed:true,moderation_state:'pending',
   })
   if(insertError){await supabase.storage.from('nightstream-media').remove([objectKey]);setError(insertError.message)}
-  else{setNotice('Media uploaded privately and queued for moderation.');setTitle('');form.reset();await load()}
+  else{setNotice('Media uploaded and queued for moderation. Public items remain hidden until approved.');setTitle('');setUploadAudience('private');form.reset();await load()}
   setBusy(false)
  }
  return <section className="section-page member-workspace">
   <div className="section-title"><div><p className="eyebrow">PRIVATE MEDIA STORAGE</p><h1>Videos & media</h1><p className="muted">Your uploads are private until reviewed and approved for public discovery.</p></div><button className="secondary" onClick={()=>void load()}>Refresh</button></div>
   <Notice error={error} notice={notice}/>
-  <div className="panel"><h2><Upload size={19}/> Upload media</h2><form className="member-form" onSubmit={upload}><label>Media title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Optional title"/></label><label>Choose image or video<input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" required/></label><label className="consent-line"><input type="checkbox" required/><span>I own or am licensed to upload this media and have consent from every person depicted.</span></label><button className="primary" disabled={busy}>{busy?'Uploading…':'Upload privately'}</button></form></div>
+  <div className="panel"><h2><Upload size={19}/> Upload media</h2><form className="member-form" onSubmit={upload}><label>Media title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Optional title"/></label><label>Visibility<select value={uploadAudience} onChange={e=>setUploadAudience(e.target.value)}><option value="private">Private</option><option value="public">Public after moderation approval</option></select></label><label>Choose image or video<input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" required/></label><label className="consent-line"><input type="checkbox" required/><span>I own or am licensed to upload this media and have consent from every person depicted.</span></label><button className="primary" disabled={busy}>{busy?'Uploading…':'Upload privately'}</button></form></div>
   <div className="panel"><div className="panel-heading"><h2><Film size={19}/> Your accessible library</h2><span className="live-count">{items.length} items</span></div>
-   {items.length===0?<p className="muted">No media is available yet.</p>:<div className="member-grid">{items.map(item=><article className="member-card media-item" key={item.id}>{item.url&&(item.media_type==='video'?<video src={item.url} controls preload="metadata"/>:<img src={item.url} alt={item.title}/>)}<h3>{item.title}</h3><small>{item.owner_id===userId?'Your upload':'Public creator media'} · {item.moderation_state} · {item.audience}</small></article>)}</div>}
+   {items.length===0?<p className="muted">No media is available yet.</p>:<div className="member-grid">{items.map(item=><article className="member-card media-item" key={item.id}>{item.url&&(item.media_type==='video'?<video src={item.url} controls preload="metadata"/>:<img src={item.url} alt={item.title}/>)}<h3>{item.title}</h3><small>{item.owner_id===userId?'Your upload':'Public creator media'} · {item.moderation_state} · {item.audience}</small>{item.owner_id===userId&&<div className="media-visibility"><select value={audienceById[item.id]||item.audience} onChange={e=>setAudienceById(current=>({...current,[item.id]:e.target.value}))}><option value="private">Private</option><option value="public">Public after approval</option></select><button className="secondary compact" disabled={busy||(audienceById[item.id]||item.audience)===item.audience} onClick={()=>void updateAudience(item)}>Save visibility</button></div>}</article>)}</div>}
   </div>
  </section>
 }
