@@ -1,4 +1,4 @@
-project_id = "tikora"
+project_id = "tikora"\n\n[db.migrations]\nenabled = false\n# Nightstream SQL is registered in the canonical TIKORA migration manifest, not applied from this repository.
 
 # Nightstream uses the existing TIKORA Supabase project; it does not create a second auth/database project.
 [functions.nightstream-access]
