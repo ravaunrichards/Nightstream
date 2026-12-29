@@ -5,7 +5,7 @@ Nightstream is a standalone livestreaming and creator platform, separate from re
 ## Access contract
 - All non-administrator users require a current, trusted 18+ age-assurance result valid for their jurisdiction before any Nightstream route, API, media, room, chat, or realtime feature is available.
 - Self-declared DOB and checkboxes are not proof. Unknown, expired, rejected, pending, or unverifiable results fail closed.
-- The designated owner administrator receives unrestricted access to all Nightstream sections, tools, settings, and interface modes. Admin authority is resolved from the server-controlled nightstream_admins table, never client metadata.
+- The designated owner administrator receives unrestricted access to all Nightstream sections, tools, settings, and interface modes. Admin authority is resolved from the existing server-controlled TIKORA tikora_admins table using the super_admin role, never client metadata.
 - Administrator interface access does not waive legal, identity, consent, rights, moderation, or incident-response obligations when participating in regulated workflows.
 - Nightstream has its own rooms, data, chat, moderation, and LiveKit authorization. TIKORA LIVE and Nightream remain unchanged.
 
