@@ -33,3 +33,5 @@ test('member navigation renders functional discovery, media, creator, chat and s
 test('owner administrator workspace provides audited moderation queues and live room controls',()=>{for(const action of ['review-report','review-creator','review-media','moderate-chat','remove-participant','end'])assert.ok(adminUi.includes(action),action);assert.match(adminUi,/nightstream-admin-control/);assert.match(app,/section==='Admin Centre'&&access\.administrator&&<AdminWorkspace\/>/)})
 
 test('media owners control private/public visibility while moderation remains approval-gated',()=>{assert.match(memberUi,/uploadAudience/);assert.match(memberUi,/Public after moderation approval/);assert.match(memberUi,/update\(\{audience\}\)/);assert.match(memberUi,/moderation_state:'pending'/)})
+
+test('Nightstream profile privacy defaults to private until the member opts into public visibility',()=>{assert.match(memberUi,/const \[visibility,setVisibility\]=useState\('private'\)/);assert.match(memberUi,/option value="private">Private/)})
