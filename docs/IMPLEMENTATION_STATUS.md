@@ -10,7 +10,8 @@ Last reviewed: 2026-12-29
 - LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join and live chat.
 - Responsive mobile navigation with whole-word horizontal labels.
 - Render static-site Blueprint with auto-deploy disabled.
-- Age-assurance provider and Jamaica privacy release checklist.
+- Server-side Yoti age-assurance adapter with hosted Doc Scan sessions, signed RSA-PSS notification verification, replay protection, and jurisdiction fail-closed behavior.
+- Jamaica privacy and age-assurance release checklist.
 
 ## Backend source in companion TIKORA repository
 - Canonical migrations: `245_Nightstream_Core.sql` and `246_Nightstream_Private_Media.sql`.
@@ -28,10 +29,10 @@ Companion integration PR: https://github.com/ravaunrichards/Tikora/pull/722
 - No Render Nightstream service is currently created or deployed.
 
 ## Release blockers
-1. Owner must select/contract an age-assurance provider and configure its Age Validation product with an 18+ threshold. Veriff is documented as a candidate; its published document coverage lists Jamaica, but no Veriff account or integration has been activated.
-2. Jamaican privacy/legal review must approve the actual data flow, lawful basis, retention, cross-border processing, controller registration/DPO/DPIA obligations and incident process.
+1. Owner must complete Yoti business onboarding/contracting, configure the production Age Verification service with an 18+ Doc Scan threshold, and supply the Yoti API key and SDK ID. The adapter is implemented but cannot verify real users until those credentials are configured.
+2. Jamaican privacy/legal review must approve the actual data flow, lawful basis, retention, cross-border processing, controller registration/DPO/DPIA obligations and incident process; only then may the jurisdiction policy secrets be enabled.
 3. Owner must confirm that the existing Render workspace named `My Workspace` is the intended workspace for `nightstream-web`. The Blueprint is present but auto-deploy is disabled.
-4. After those gates, apply the canonical TIKORA migrations, deploy the allowlisted functions, deploy the Render frontend, and verify real owner/non-admin, LiveKit and chat workflows in production.
+4. After those gates, apply the canonical TIKORA migrations, deploy the allowlisted functions, deploy the Render frontend, and verify real owner/non-admin, Yoti, LiveKit and chat workflows in production.
 
 ## Access safety
 Until the provider and jurisdiction checks are live, every non-owner-administrator account remains blocked. The existing TIKORA super_admin account is designed to bypass the age-assurance gate without depending on age-provider availability. This does not waive participant consent, privacy, security or other legal obligations.
