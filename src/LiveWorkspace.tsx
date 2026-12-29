@@ -104,7 +104,10 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
    live=new Room({adaptiveStream:true,dynacast:true})
    await live.connect(String(credentials.url),String(credentials.token))
    if(host){
-    await Promise.allSettled([live.localParticipant.setCameraEnabled(true),live.localParticipant.setMicrophoneEnabled(true)])
+    const mediaResults=await Promise.allSettled([live.localParticipant.setCameraEnabled(true),live.localParticipant.setMicrophoneEnabled(true)])
+    const cameraReady=mediaResults[0].status==='fulfilled',microphoneReady=mediaResults[1].status==='fulfilled'
+    if(!cameraReady&&!microphoneReady)throw new Error('Allow camera or microphone access before starting your broadcast.')
+    setCameraOn(cameraReady);setMicOn(microphoneReady)
     await invoke('nightstream-room-control',{action:'mark-live',roomId:target.id})
    }else{
     await invoke('nightstream-room-control',{action:'mark-connected',roomId:target.id})
