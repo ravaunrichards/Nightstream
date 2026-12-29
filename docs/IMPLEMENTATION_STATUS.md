@@ -7,7 +7,7 @@ Last reviewed: 2026-12-29
 - Existing TIKORA Supabase Auth sign-in.
 - Frontend access gate: non-admins are denied until server returns a current 18+ decision approved for the jurisdiction.
 - Owner administrator visibility is based on the existing TIKORA `tikora_admins.role = 'super_admin'` record. No duplicate admin allowlist is created.
-- LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join and live chat.
+- LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join, live chat, guest-stage requests, host approval, guest consent and guest publisher controls.
 - Responsive mobile navigation with whole-word horizontal labels.
 - Render static-site Blueprint with auto-deploy disabled.
 - Server-side Yoti age-assurance adapter with hosted Doc Scan sessions, signed RSA-PSS notification verification, replay protection, and jurisdiction fail-closed behavior.
