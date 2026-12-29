@@ -56,7 +56,7 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  },[userId])
  const loadJoinRequests=useCallback(async(roomId:string)=>{
   if(!supabase)return
-  const {data,error}=await supabase.from('nightstream_live_participants').select('user_id,role,state,can_publish').eq('room_id',roomId).eq('state','requested').order('created_at',{ascending:true})
+  const {data,error}=await supabase.from('nightstream_live_participants').select('user_id,role,state,can_publish').eq('room_id',roomId).eq('state','requested')
   if(error){setError(error.message);return}
   setJoinRequests((data??[]) as GuestRequest[])
  },[])
