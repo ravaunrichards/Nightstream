@@ -7,7 +7,7 @@ Last reviewed: 2026-12-29
 - Existing TIKORA Supabase Auth sign-in.
 - Frontend access gate: non-admins are denied until the server returns a current trusted 18+ decision under the owner-approved global jurisdiction policy.
 - Owner administrator access is based on the existing TIKORA tikora_admins.role = super_admin record. The owner bypasses the Nightstream age gate at all times; no duplicate admin allowlist is created.
-- LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join, live chat, guest-stage requests, host approval, explicit guest consent and guest publisher controls.
+- LIVE host room creation with explicit consent, LiveKit connection, camera/microphone controls, room end, viewer join, live chat, in-room broadcast reporting, guest-stage requests, host approval, explicit guest consent and guest publisher controls.
 - Host presence is rechecked before viewer/guest token issuance and connection; ended rooms reject further guest and participant actions.
 - Discovery for public LIVE rooms and approved creators, including creator follow/unfollow.
 - Private media upload/library with rights confirmation and moderation state.
