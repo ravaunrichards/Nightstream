@@ -52,3 +52,11 @@ This document is the testable acceptance contract for the standalone Nightstream
 
 ## Release decision
 Nightstream is not production-ready until every applicable item above has evidence and the age-assurance, jurisdiction, moderation, identity/consent, and infrastructure dependencies are operational. A documentation-only commit or successful static build is not a launch approval.
+
+
+## Age assurance and privacy gate
+- [ ] Trusted provider configured for an 18+ threshold.
+- [ ] Signed webhook, replay protection, idempotency, expiry and revocation tested.
+- [ ] Allowed jurisdiction decision uses trusted evidence.
+- [ ] Local data-protection review, controller registration/DPO assessment, retention and cross-border transfer review complete.
+- [ ] Non-admin users remain blocked until a current approved decision exists.
