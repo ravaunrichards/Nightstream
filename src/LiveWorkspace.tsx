@@ -80,9 +80,9 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
  },[activeRoom])
 
  useEffect(()=>{
-  if(activeRoom&&isHost)void loadJoinRequests(activeRoom.id)
+  if(activeRoom&&(isHost||isAdmin))void loadJoinRequests(activeRoom.id)
   else setJoinRequests([])
- },[activeRoom,isHost,loadJoinRequests])
+ },[activeRoom,isHost,isAdmin,loadJoinRequests])
 
  useEffect(()=>{chatEnd.current?.scrollIntoView({behavior:'smooth'})},[messages])
 
@@ -175,10 +175,10 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
   if(!activeRoom)return
   setBusy(true);setError('')
   try{
-   if(isHost)await invoke('nightstream-room-control',{action:'end',roomId:activeRoom.id})
+   if(isHost||isAdmin)await invoke('nightstream-room-control',{action:'end',roomId:activeRoom.id})
    else await invoke('nightstream-room-control',{action:'leave',roomId:activeRoom.id})
    await mediaRoom?.disconnect();setMediaRoom(null);setActiveRoom(null);setMessages([]);setIsHost(false);setCanPublish(false);setJoinRequests([])
-   if(isHost)setOwnRoom(null)
+   if(isHost||isAdmin)setOwnRoom(null)
    await loadRooms();await loadGuestInvites()
   }catch(e){setError(e instanceof Error?e.message:'Unable to close the room.')}
   finally{setBusy(false)}
@@ -216,11 +216,11 @@ export default function LiveWorkspace({userId,isAdmin}:{userId:string;isAdmin:bo
     </div>
     <div className="stage-controls">
      {canPublish&&<><button className={cameraOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleCamera()}><Video size={17}/>{cameraOn?'Camera on':'Camera off'}</button><button className={micOn?'control-button':'control-button disabled-control'} onClick={()=>void toggleMic()}>{micOn?<Mic size={17}/>:<MicOff size={17} />}{micOn?'Mic on':'Mic off'}</button></>}
-     <button className="end-button" disabled={busy} onClick={()=>void leaveRoom()}>{isHost?'End broadcast':'Leave broadcast'}</button>
+     <button className="end-button" disabled={busy} onClick={()=>void leaveRoom()}>{isHost||isAdmin?'End broadcast':'Leave broadcast'}</button>
     </div>
    </div>
    <div className="chat-panel"><div className="chat-title"><b>LIVE Chat</b><span>Room conversation</span></div><div className="chat-messages">{messages.map(item=><div className={item.sender_id===userId?'chat-message own-message':'chat-message'} key={item.id}><small>{item.sender_id===userId?'You':'Member'}</small><p>{item.body}</p></div>)}{messages.length===0&&<p className="muted chat-empty">The conversation starts here.</p>}<div ref={chatEnd}/></div><form className="chat-compose" onSubmit={sendMessage}><input value={message} onChange={e=>setMessage(e.target.value)} maxLength={2000} placeholder="Write a message…" aria-label="Write a chat message"/><button aria-label="Send message" disabled={!message.trim()}><Send size={17}/></button></form></div>
-   {isHost&&<div className="panel guest-requests"><div className="panel-heading"><h3><Users size={18}/> Guest requests</h3><button className="secondary compact" onClick={()=>void loadJoinRequests(activeRoom.id)} disabled={busy}>Refresh requests</button></div>{joinRequests.length===0?<p className="muted">No pending join requests.</p>:joinRequests.map(request=><div className="guest-request-row" key={request.user_id}><div><b>Member {request.user_id.slice(0,8)}</b><small>Requests a guest stage. Eligibility is checked by the server.</small></div><button className="primary compact" disabled={busy} onClick={()=>void approveGuest(request.user_id)}>Approve guest</button></div>)}</div>}
+   {(isHost||isAdmin)&&<div className="panel guest-requests"><div className="panel-heading"><h3><Users size={18}/> Guest requests</h3><button className="secondary compact" onClick={()=>void loadJoinRequests(activeRoom.id)} disabled={busy}>Refresh requests</button></div>{joinRequests.length===0?<p className="muted">No pending join requests.</p>:joinRequests.map(request=><div className="guest-request-row" key={request.user_id}><div><b>Member {request.user_id.slice(0,8)}</b><small>Requests a guest stage. Eligibility is checked by the server.</small></div><button className="primary compact" disabled={busy} onClick={()=>void approveGuest(request.user_id)}>Approve guest</button></div>)}</div>}
   </div>:<div className="live-columns">
    <div className="panel create-broadcast"><div className="panel-heading"><h3><Radio size={19}/> Start a broadcast</h3><ShieldCheck size={18}/></div><p className="muted">Create a Nightstream room with explicit host consent. Your room becomes public only after LiveKit confirms your connection.</p><label>Broadcast title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="What are you streaming?"/></label><label className="consent-line"><input type="checkbox" checked={hostConsent} onChange={e=>setHostConsent(e.target.checked)}/><span>I confirm that I am authorized to broadcast, will respect participant consent and rights, and will follow Nightstream safety rules.</span></label><button className="primary" onClick={()=>void createRoom()} disabled={busy||!hostConsent||!title.trim()}>{busy?'Preparing…':'Create broadcast room'}</button>
     {ownRoom&&<div className="pending-room"><div><b>{ownRoom.title}</b><small>Room ready · not public yet</small></div><button className="primary compact" disabled={busy} onClick={()=>void connectToRoom(ownRoom,true)}>Go LIVE</button></div>}
