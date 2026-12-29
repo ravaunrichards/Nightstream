@@ -161,7 +161,7 @@ export function SettingsWorkspace({userId,email}:{userId:string;email:string}) {
  const [handle,setHandle]=useState('user_'+userId.slice(0,8))
  const [displayName,setDisplayName]=useState(email.split('@')[0]||'Nightstream member')
  const [bio,setBio]=useState('')
- const [visibility,setVisibility]=useState('public')
+ const [visibility,setVisibility]=useState('private')
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
